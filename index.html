@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>正在启动</title>
+<style>
+  :root { --ink: #8a9099; --line: #c9cdd3; --core: #aeb4bd; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: #fff; color: var(--ink);
+               font: 400 14px/1.6 ui-sans-serif, system-ui, "Microsoft YaHei", sans-serif; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .art { width: min(600px, 86vw); height: auto; animation: breathe 3s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { opacity: .7 } 50% { opacity: 1 } }
+  .dash { fill: none; stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 4; }
+  .core { fill: none; stroke: var(--core); stroke-width: 1.2; }
+  .status { margin-top: 18px; letter-spacing: .06em; }
+  .num { color: #6b7280; font-variant-numeric: tabular-nums; }
+  .bar { width: min(220px, 60vw); height: 2px; background: #e8ebef; margin-top: 14px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0; background: #a8b0ba; }
+  .launch { margin-top: 22px; color: #7dd3fc; font-size: 15px; font-weight: 600;
+            text-decoration: underline; text-underline-offset: 6px; word-break: break-all;
+            text-align: center; padding: 0 24px; opacity: .35; transition: opacity .3s; }
+  .launch.ready { opacity: 1; }
+  .err { margin-top: 12px; color: #b45353; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<svg class="art" viewBox="0 0 600 360" aria-hidden="true">
+  <g class="dash">
+    <line x1="80" y1="180" x2="540" y2="180"/>
+    <line x1="465" y1="18" x2="370" y2="342"/>
+    <circle cx="250" cy="150" r="42"/>
+    <circle cx="350" cy="120" r="78"/>
+    <circle cx="240" cy="215" r="62"/>
+    <circle cx="425" cy="195" r="62"/>
+  </g>
+  <g class="core">
+    <path d="M270 178 H378 M270 180 H378 M270 182 H378"/>
+    <path d="M430 132 Q446 166 482 180 Q446 194 430 228 Q414 194 378 180 Q414 166 430 132 Z"/>
+  </g>
+</svg>
+
+<div class="status"><span id="txt">正在加载仪表板..</span> <span class="num" id="num"></span></div>
+<div class="bar"><i id="fill"></i></div>
+<a class="launch" id="launch" href="#" rel="noopener">立即打开</a>
+<div class="err" id="err"></div>
+
+<script>
+  // ===== 程序每 24h 只改这一行（AUTO-UPDATE-LINE）=====
+  const TARGET_URL = "https://github.com/cloudflare/workers-sdk"; // AUTO-UPDATE-LINE
+  // ===================================================
+
+  const WAIT_MS = 8000;                 // 加载界面时长，7-10s 内可改：7000 ~ 10000
+  const LOADING_TEXT = "正在加载仪表板..";
+  const DEFAULT_URL = "https://github.com/cloudflare/workers-sdk";
+
+  const $ = (id) => document.getElementById(id);
+  $("txt").textContent = LOADING_TEXT;
+
+  // 只接受 http(s)，挡掉 javascript: / data: 之类的注入
+  function safeUrl(raw) {
+    try {
+      const u = new URL(raw);
+      return (u.protocol === "https:" || u.protocol === "http:") ? u.toString() : null;
+    } catch { return null; }
+  }
+
+  const target = safeUrl(TARGET_URL) || safeUrl(DEFAULT_URL);
+  const params = new URLSearchParams(location.search);
+  const auto = params.get("go") !== "0";
+  const override = safeUrl(params.get("url"));   // 临时预览，不改动仓库
+  const finalUrl = override || target;
+
+  if (!finalUrl) {
+    $("err").textContent = "目标地址无效，请检查 AUTO-UPDATE-LINE";
+  } else {
+    const a = $("launch");
+    a.href = finalUrl;
+    a.textContent = finalUrl;
+    a.title = finalUrl;
+    a.rel = "noopener noreferrer";
+
+    const t0 = Date.now();
+    const tick = () => {
+      const left = Math.max(0, WAIT_MS - (Date.now() - t0));
+      const ratio = Math.min(1, (Date.now() - t0) / WAIT_MS);
+      $("fill").style.width = (ratio * 100).toFixed(1) + "%";
+      $("num").textContent = (left / 1000).toFixed(1) + "s";
+      if (left > 0) requestAnimationFrame(tick);
+      else {
+        a.classList.add("ready");
+        $("num").textContent = "";
+        if (auto) location.replace(finalUrl);
+        else $("txt").textContent = "已就绪，点击打开";
+      }
+    };
+    requestAnimationFrame(tick);
+    // 兜底：动画帧被浏览器节流时也保证会跳转
+    if (auto) setTimeout(() => location.replace(finalUrl), WAIT_MS + 400);
+  }
+</script>
+</body>
+</html>
