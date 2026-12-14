@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>正在启动</title>
+<style>
+  :root { --ink:#8a9099; --line:#c9cdd3; --core:#aeb4bd; }
+  * { box-sizing:border-box; }
+  html,body { height:100%; margin:0; background:#fff; color:var(--ink);
+              font:400 14px/1.6 ui-sans-serif,system-ui,"Microsoft YaHei",sans-serif; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+  .hidden { display:none !important; }
+
+  #stage { display:flex; flex-direction:column; align-items:center; gap:8px; }
+
+  /* ===== 加载图形：每个虚线圆各自绕自己的圆心顺时针自转 ===== */
+  .art { width:min(600px,86vw); height:auto; }
+  .dash { fill:none; stroke:var(--line); stroke-width:1; stroke-dasharray:3 4; }
+  .core { fill:none; stroke:var(--core); stroke-width:1.2; }
+  .ring { fill:none; stroke:var(--line); stroke-width:1; stroke-dasharray:3 4;
+          transform-box:view-box; transform-origin:var(--x) var(--y);
+          animation:spin var(--d,18s) linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+
+  .status { margin-top:18px; letter-spacing:.06em; }
+  /* 无倒计时：进度条只做不确定态流动 */
+  .bar { width:min(220px,60vw); height:2px; background:#e8ebef; margin-top:14px; overflow:hidden; }
+  .bar > i { display:block; height:100%; width:38%; background:#a8b0ba;
+             animation:barflow 1.25s ease-in-out infinite; }
+  @keyframes barflow { 0% { transform:translateX(-110%); } 100% { transform:translateX(300%); } }
+  .launch { margin-top:20px; color:#7dd3fc; font-size:15px; font-weight:600;
+            text-decoration:underline; text-underline-offset:6px; word-break:break-all;
+            text-align:center; padding:0 24px; opacity:.4; transition:opacity .3s; }
+  .launch.ready { opacity:1; }
+  .probe { margin-top:8px; font-size:12px; color:#9aa1aa; min-height:18px; text-align:center; }
+  .probe.ok { color:#4b9e77; }
+  .probe.bad { color:#b45353; }
+  .err { margin-top:6px; color:#b45353; font-size:12px; }
+  .btn { margin-top:10px; display:none; border:1px solid var(--line); background:#fff;
+         color:var(--ink); border-radius:4px; padding:4px 14px; cursor:pointer; font:inherit; }
+  .btn.show { display:inline-block; }
+
+  /* ===== 选择界面：两个超链接 ===== */
+  .choices { display:flex; gap:18px; flex-wrap:wrap; justify-content:center; margin-top:28px; }
+  .choice { display:flex; flex-direction:column; align-items:center; gap:4px;
+            min-width:148px; padding:18px 22px; border:1px solid var(--line); border-radius:10px;
+            color:#4b8fc4; font-size:17px; font-weight:600; text-decoration:none;
+            background:linear-gradient(#fff,#fafbfc); transition:.2s; }
+  .choice:hover { border-color:#7dd3fc; color:#2b7ab5; transform:translateY(-2px); }
+  .choice small { font-weight:400; font-size:12px; color:#9aa1aa; }
+
+  /* ===== 启动时：金属齿轮传动机械（8 个真咬合，无虚线连杆）===== */
+  #gearStage { width:min(420px,92vw); height:242px; }
+  #gearSvg { width:100%; height:100%; }
+  .gear { transform-box:view-box; }
+  @keyframes cw  { to { transform:rotate(360deg); } }
+  @keyframes ccw { to { transform:rotate(-360deg); } }
+</style>
+</head>
+<body>
+
+<!-- ===== 阶段 1：启动时一次测试 + 金属齿轮机械，随后进选择界面 ===== -->
+<div id="boot">
+  <div id="gearStage"><svg id="gearSvg" viewBox="0 0 400 230" aria-hidden="true"></svg></div>
+  <div class="status"><span id="bootTxt">正在检测通道…</span></div>
+  <div class="bar"><i></i></div>
+  <div class="probe" id="bootProbe">只测试一次，随后进入选择界面</div>
+  <button class="btn show" id="bootGo">进入选择界面</button>
+</div>
+
+<!-- ===== 阶段 2：两个超链接，客户端 / 店铺 ===== -->
+<div id="choose" class="hidden">
+  <div class="status" style="font-size:17px;margin-top:0">请选择进入方式</div>
+  <div class="choices">
+    <a class="choice" id="linkClient">客户端<small>给客户使用</small></a>
+    <a class="choice" id="linkShop">店铺<small>给我们使用</small></a>
+  </div>
+  <div class="probe" id="chooseProbe"></div>
+</div>
+
+<!-- ===== 阶段 3：原来的加载页（选择后进入）===== -->
+<div id="stage" class="hidden">
+  <svg class="art" viewBox="0 0 600 360" aria-hidden="true">
+    <g class="dash">
+      <line x1="80" y1="180" x2="540" y2="180"/>
+      <line x1="465" y1="18" x2="370" y2="342"/>
+    </g>
+    <circle class="ring" cx="250" cy="150" r="42"  style="--x:250px;--y:150px;--d:11s"/>
+    <circle class="ring" cx="350" cy="120" r="78"  style="--x:350px;--y:120px;--d:19s"/>
+    <circle class="ring" cx="240" cy="215" r="62"  style="--x:240px;--y:215px;--d:15s"/>
+    <circle class="ring" cx="425" cy="195" r="62"  style="--x:425px;--y:195px;--d:15s"/>
+    <circle class="ring" cx="300" cy="180" r="120" style="--x:300px;--y:180px;--d:28s"/>
+    <g class="core">
+      <path d="M270 178 H378 M270 180 H378 M270 182 H378"/>
+      <path d="M430 132 Q446 166 482 180 Q446 194 430 228 Q414 194 378 180 Q414 166 430 132 Z"/>
+    </g>
+  </svg>
+  <div class="status"><span id="txt">正在加载仪表板..</span></div>
+  <div class="bar"><i id="fill"></i></div>
+  <a class="launch" id="launch" href="#" rel="noopener">立即打开</a>
+  <div class="probe" id="probe">正在准备测试…</div>
+  <button class="btn" id="retry">重新测试</button>
+  <div class="err" id="err"></div>
+</div>
+
+<script>
+  // ===== 程序每 24h 只改这一行（AUTO-UPDATE-LINE）=====
+  const TARGET_URL = "https://github.com/cloudflare/workers-sdk"; // AUTO-UPDATE-LINE
+  // ===================================================
+
+  const MIN_MS = 7000;               // 最短展示 7s
+  const MAX_MS = 30000;              // 最长找 30s，仍没测通才提示"未找到"
+  const REFRESH_EVERY = 1200;
+  const DEFAULT_URL = "https://github.com/cloudflare/workers-sdk";
+  const CACHE_BUST_TARGET = true;
+  const RAW_HTML = "https://raw.githubusercontent.com/code-pythoner/weary/main/index.html";
+  const LINE_RE = /const\s+TARGET_URL\s*=\s*["']([^"']+)["']\s*;\s*\/\/\s*AUTO-UPDATE-LINE/;
+
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  const auto = params.get("go") !== "0";
+  const noProbe = params.get("probe") === "0";
+
+  function safeUrl(raw) {
+    try { const u = new URL(raw); return (u.protocol === "https:" || u.protocol === "http:") ? u.toString() : null; }
+    catch { return null; }
+  }
+  // 兼容某些客户端把 // 吃掉：https:xxx / https:/xxx / https://xxx 一律还原
+  function repair(s) {
+    if (!s) return null;
+    return safeUrl(String(s).trim().replace(/^(https?):\/*/i, "$1://"));
+  }
+  function timed(p, ms) {
+    return new Promise((res, rej) => {
+      const t = setTimeout(() => rej(new Error("timeout")), ms);
+      p.then(v => { clearTimeout(t); res(v); }, e => { clearTimeout(t); rej(e); });
+    });
+  }
+  function bust(u) {
+    if (!CACHE_BUST_TARGET) return u;
+    return u + (u.includes("?") ? "&" : "?") + "_launch=" + Date.now();
+  }
+  function setLink(u) {
+    const a = $("launch");
+    a.href = u; a.textContent = u; a.title = u;
+    a.rel = "noopener noreferrer";
+    a.classList.add("ready");
+  }
+  function setProbe(msg, cls) { $("probe").textContent = msg; $("probe").className = "probe" + (cls ? " " + cls : ""); }
+
+  // ---- 单入口：目标地址直接写在 URL 里，页面不再去拉一堆随机网址 ----
+  // 支持 ?wss=https://xx  /  ?wss=https:xx  /  ?url=...  /  /weary/https:xx（靠 404.html 兜底）
+  function fromUrl() {
+    const q = params.get("wss") || params.get("url");
+    if (q) return repair(q);
+    let seg = "";
+    try { seg = decodeURIComponent(location.pathname).split("/").filter(Boolean).pop() || ""; } catch {}
+    if (/^https?:/i.test(seg)) return repair(seg);
+    return null;
+  }
+  const PINNED = fromUrl();          // 命中后：零额外取址请求，只认这一个地址
+
+  // ---- 破缓存取址：PINNED 时直接返回，否则三源并发（旧兜底）----
+  async function fetchLatest() {
+    if (PINNED) return PINNED;
+    const t = Date.now();
+    const self = location.origin + location.pathname;
+    const txtUrl = new URL("target.txt", location.href).href;
+    const sources = [ self + "?_=" + t, RAW_HTML + "?_=" + t, txtUrl + "?_=" + t ];
+    const one = s => timed(
+      fetch(s, { cache: "no-store" }).then(r => r.ok ? r.text() : Promise.reject(new Error("HTTP " + r.status))),
+      2200
+    ).then(txt => {
+      const m = txt.match(LINE_RE);
+      return safeUrl(m && m[1]) || repair(txt.trim());
+    }).catch(() => null);
+    return new Promise(res => {
+      let done = false, left = sources.length;
+      sources.forEach(s => one(s).then(u => {
+        if (!done && u) { done = true; res(u); }
+        if (--left === 0 && !done) res(null);
+      }));
+    });
+  }
+
+  // ---- 通道测试：/ws 握手优先，弱探测兜底；?probe=0 可完全跳过 ----
+  function probe(url) {
+    if (noProbe) return Promise.resolve("skip");
+    return (async () => {
+      const base = url.replace(/\/+$/, "");
+      try {
+        const ok = await new Promise(res => {
+          let w, done = false, timer;
+          const fin = v => { if (done) return; done = true; clearTimeout(timer); try { w && w.close(); } catch {} res(v); };
+          try { w = new WebSocket(base.replace(/^http/, "ws") + "/ws"); } catch { return fin(false); }
+          timer = setTimeout(() => fin(false), 1500);
+          w.onopen = () => fin(true);
+          w.onerror = () => fin(false);
+        });
+        if (ok) return "ok";
+      } catch {}
+      try {
+        await timed(fetch(base + "/health?_=" + Date.now(), { mode: "no-cors", cache: "no-store" }), 900);
+        return "weak";
+      } catch { return false; }
+    })();
+  }
+
+  const target = safeUrl(TARGET_URL) || safeUrl(DEFAULT_URL);
+  const override = PINNED;           // 临时预览/固定入口地址，优先级最高
+  let latest = null, confirmed = null;
+  let t0 = Date.now();
+  let jumped = false, ended = false, rounds = 0;
+  let M = null, direct = false;
+
+  // 两个超链接：同一通道地址，仅用无害标记区分来源；口令仍在看板页顶框里填
+  function clientUrl(u) { return u; }
+  function shopUrl(u)   { return u + (u.includes("?") ? "&" : "?") + "_from=shop"; }
+  function modeUrl(u)   { return M === "shop" ? shopUrl(u) : clientUrl(u); }
+  function modeBust(u)  { return bust(modeUrl(u)); }
+
+  function go(url) {
+    if (jumped || !auto || !url) return;
+    jumped = true;
+    const dest = modeBust(url);
+    $("txt").textContent = "已测通，正在打开…";
+    setProbe("已测通：" + url, "ok");
+    try { location.replace(dest); } catch { location.href = dest; }
+    setTimeout(() => { if (!jumped) return; try { location.href = dest; } catch {} }, 1200);
+  }
+  function maybeGo() {
+    if (!auto || jumped || ended) return;
+    if (confirmed && Date.now() - t0 >= MIN_MS) go(confirmed);
+  }
+  function notFound() {
+    if (ended || jumped) return;
+    ended = true;
+    $("txt").textContent = "未找到可用网址（已尝试 30 秒）";
+    setProbe("没有测通任何地址，可手动打开或点「重新测试」", "bad");
+    setLink(modeUrl(override || latest || target));
+    $("retry").classList.add("show");
+  }
+
+  // ---- 每轮：拉最新 → 测候选 → 立刻换 <a> → 测通就准备跳 ----
+  async function cycle() {
+    rounds++;
+    const got = await fetchLatest();
+    if (got) { latest = got; setLink(modeUrl(got)); }
+    const cands = [...new Set([override, latest, confirmed, target].filter(Boolean))].slice(0, 3);
+    const rs = await Promise.all(cands.map(async u => [u, await probe(u)]));
+    const hit = rs.find(x => x[1] === "ok" || x[1] === "skip") || rs.find(x => x[1] === "weak");
+    if (hit) {
+      confirmed = hit[0];
+      setLink(modeUrl(confirmed));
+      setProbe(hit[1] === "skip" ? "已指定通道：" + confirmed
+             : hit[1] === "ok" ? "已测通（第 " + rounds + " 轮）：" + confirmed
+             : "弱连通（跨域受限）：" + confirmed, "ok");
+      if (!auto) $("txt").textContent = "已测通，点击打开";
+      maybeGo();
+      return true;
+    }
+    setLink(modeUrl(override || latest || target));
+    setProbe("第 " + rounds + " 轮未测通，继续测试…", "bad");
+    maybeGo();
+    return false;
+  }
+
+  function startLoader() {
+    t0 = Date.now();                  // 7s/30s 从"进入加载页"算起
+    $("stage").classList.remove("hidden");
+    setLink(modeUrl(override || latest || target));
+    (async function loop() {
+      while (!jumped && !ended && Date.now() - t0 < MAX_MS) {
+        await cycle();
+        if (jumped || ended) return;
+        await new Promise(r => setTimeout(r, REFRESH_EVERY));
+      }
+      if (!jumped && !ended) notFound();
+    })();
+    setTimeout(() => { maybeGo(); }, Math.max(0, MIN_MS - (Date.now() - t0)));
+    setTimeout(notFound, MAX_MS + 60);
+  }
+
+  $("retry").onclick = async () => {
+    if (jumped) return;
+    ended = false;
+    setProbe("正在重新测试…", "");
+    $("retry").classList.remove("show");
+    await cycle();
+    if (!jumped && !confirmed) $("retry").classList.add("show");
+  };
+
+  // ===== 金属齿轮传动机械：8 个一体成型梯形齿，真咬合、相邻反向、大小不一 =====
+  (function buildGears() {
+    const box = $("gearSvg");
+    // 链式咬合（无环，故可交替正反转而不会卡死）：U0-D0-U1-D1-U2-D2-U3-D3
+    // [x, y, 齿顶半径R, 齿数, 转向cw/ccw, 周期s]；坐标按 d = R_i+R_j 数值优化得到
+    const G = [
+      [ 70.0,  88.1, 34, 13, 'cw',  5.95],
+      [110.6, 136.3, 30, 11, 'ccw', 5.25],
+      [143.9,  92.3, 26, 10, 'cw',  4.55],
+      [180.9, 143.3, 38, 14, 'ccw', 6.65],
+      [225.8,  85.9, 36, 14, 'cw',  6.30],
+      [261.6, 132.9, 24,  9, 'ccw', 4.20],
+      [295.7,  94.8, 28, 11, 'cw',  4.90],
+      [335.4, 138.5, 32, 12, 'ccw', 5.60]
+    ];
+    const defs = `<defs>
+      <linearGradient id="plate" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#f7f8fa"/><stop offset="100%" stop-color="#e4e7eb"/>
+      </linearGradient>
+      <linearGradient id="steel" x1="0.1" y1="0" x2="0.9" y2="1">
+        <stop offset="0%"   stop-color="#fdfefe"/>
+        <stop offset="14%"  stop-color="#d2d7de"/>
+        <stop offset="34%"  stop-color="#939ba6"/>
+        <stop offset="52%"  stop-color="#f0f2f5"/>
+        <stop offset="68%"  stop-color="#a7aeb8"/>
+        <stop offset="86%"  stop-color="#6e7681"/>
+        <stop offset="100%" stop-color="#c8cdd5"/>
+      </linearGradient>
+      <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#5b626c"/><stop offset="100%" stop-color="#2f343c"/>
+      </linearGradient>
+      <radialGradient id="hub" cx="34%" cy="28%" r="78%">
+        <stop offset="0%" stop-color="#ffffff"/><stop offset="42%" stop-color="#c9cfd7"/>
+        <stop offset="78%" stop-color="#8c949f"/><stop offset="100%" stop-color="#5f6772"/>
+      </radialGradient>
+      <filter id="drop" x="-60%" y="-60%" width="220%" height="220%">
+        <feDropShadow dx="3" dy="6" stdDeviation="4" flood-color="#3c434d" flood-opacity=".5"/>
+      </filter>
+      <filter id="inner" x="-40%" y="-40%" width="180%" height="180%">
+        <feGaussianBlur stdDeviation="1.2"/>
+      </filter>
+    </defs>`;
+
+    // 一体成型梯形齿轮廓：齿顶 R，齿根 0.82R
+    function gearPath(cx, cy, R, teeth) {
+      const root = R * 0.82, step = 2 * Math.PI / teeth, pts = [];
+      const P = (r,a) => [(cx + r*Math.cos(a)).toFixed(2), (cy + r*Math.sin(a)).toFixed(2)].join(",");
+      for (let i=0;i<teeth;i++){
+        const a=i*step;
+        pts.push(P(root,a), P(R,a+step*0.17), P(R,a+step*0.40), P(root,a+step*0.58));
+      }
+      return "M"+pts.join(" L")+" Z";
+    }
+    function hex(cx,cy,r){
+      let s="";
+      for(let i=0;i<6;i++){ const a=Math.PI/3*i-Math.PI/6;
+        s+=(i?" L":"M")+(cx+r*Math.cos(a)).toFixed(1)+","+(cy+r*Math.sin(a)).toFixed(1); }
+      return s+" Z";
+    }
+
+    // 机架底板 + 轴承座（静止，不跟齿轮转）
+    let back = `<rect x="14" y="30" width="372" height="172" rx="14"
+                  fill="url(#plate)" stroke="#cfd4da" stroke-width="1.5"/>
+                <rect x="20" y="36" width="360" height="160" rx="10"
+                  fill="none" stroke="#ffffff" stroke-width="1.2" opacity=".85"/>`;
+    G.forEach(g => {
+      const [cx,cy,R] = g;
+      back += `<circle cx="${cx}" cy="${cy}" r="${(R*0.30).toFixed(1)}" fill="#b9bfc8" stroke="#7c848f" stroke-width="1.4"/>
+               <circle cx="${cx}" cy="${cy}" r="${(R*0.22).toFixed(1)}" fill="#4a5059"/>`;
+    });
+    // 四角固定螺栓
+    [[26,42],[374,42],[26,190],[374,190]].forEach(p=>{
+      back+=`<circle cx="${p[0]}" cy="${p[1]}" r="5.5" fill="url(#hub)" stroke="#7a828d" stroke-width="1"/>
+             <path d="M${p[0]-3},${p[1]} L${p[0]+3},${p[1]}" stroke="#5b626c" stroke-width="1.3"/>`;
+    });
+
+    const D = 5;   // 向下挤出的齿壁厚度
+    function gear(g){
+      const [cx,cy,R,teeth,dir,dur]=g;
+      const d=gearPath(cx,cy,R,teeth), side=gearPath(cx,cy+D,R,teeth);
+      const hubR=R*0.58, holeR=R*0.13, ringR=R*0.40;
+      const holes=Math.max(3,Math.min(5,Math.round(R/8)));
+      let hp="";
+      for(let i=0;i<holes;i++){
+        const a=2*Math.PI*i/holes - Math.PI/2;
+        const hx=(cx+ringR*Math.cos(a)).toFixed(1), hy=(cy+ringR*Math.sin(a)).toFixed(1);
+        hp+=`<circle cx="${hx}" cy="${hy}" r="${(R*0.095).toFixed(1)}" fill="#4c535d"
+               stroke="rgba(255,255,255,.75)" stroke-width="1.1"/>
+             <circle cx="${(+hx-0.6).toFixed(1)}" cy="${(+hy-0.6).toFixed(1)}" r="${(R*0.035).toFixed(1)}" fill="#c9cfd7" opacity=".7"/>`;
+      }
+      return `<g class="gear" style="transform-origin:${cx}px ${cy}px;animation:${dir} ${dur}s linear infinite">
+        <path d="${side}" fill="url(#edge)"/>
+        <path d="${d}" fill="url(#steel)" stroke="#5e6671" stroke-width="1.1" filter="url(#drop)"/>
+        <path d="${d}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.4" transform="translate(-1,-1.4)" opacity=".7"/>
+        <circle cx="${cx}" cy="${cy}" r="${(R*0.76).toFixed(1)}" fill="none" stroke="rgba(48,54,62,.30)" stroke-width="2.4"/>
+        <circle cx="${cx}" cy="${cy}" r="${hubR.toFixed(1)}" fill="url(#hub)" stroke="#69717c" stroke-width="1.4"/>
+        <circle cx="${cx}" cy="${cy}" r="${(hubR*0.88).toFixed(1)}" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="1.8"/>
+        ${hp}
+        <circle cx="${cx}" cy="${cy}" r="${(R*0.245).toFixed(1)}" fill="#7d8590" stroke="#e6e9ed" stroke-width="1.2"/>
+        <path d="${hex(cx,cy,(R*0.19).toFixed(1))}" fill="url(#hub)" stroke="#4e555f" stroke-width="1.2"/>
+        <circle cx="${cx}" cy="${cy}" r="${holeR.toFixed(1)}" fill="#3b414a"/>
+        <path d="M ${cx-R*0.62} ${cy-R*0.20} A ${(R*0.66).toFixed(1)} ${(R*0.66).toFixed(1)} 0 0 1 ${cx+R*0.06} ${cy-R*0.64}"
+              fill="none" stroke="rgba(255,255,255,.9)" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="${(cx-R*0.34).toFixed(1)}" cy="${(cy-R*0.48).toFixed(1)}" r="${(R*0.055).toFixed(1)}" fill="#fff" opacity=".9"/>
+      </g>`;
+    }
+    box.innerHTML = defs + back + G.map(gear).join("");
+  })();
+
+  function enterChoose() {
+    $("boot").classList.add("hidden");
+    $("choose").classList.remove("hidden");
+    const u = override || latest || target;
+    $("linkClient").href = clientUrl(u);
+    $("linkShop").href   = shopUrl(u);
+    $("chooseProbe").textContent = PINNED ? ("固定入口已指定通道：" + PINNED)
+                                 : latest ? ("当前通道地址：" + latest) : "使用默认通道地址";
+  }
+
+  (async function bootOnce() {
+    const got = await fetchLatest();
+    if (got) latest = got;
+    const u = override || latest || target;
+    const r = await probe(u);
+    $("bootProbe").textContent = r === "skip" ? "已指定通道（跳过探测）：" + u
+                               : r === "ok" ? "通道测试通过：" + u
+                               : r === "weak" ? "通道弱连通（跨域受限）：" + u
+                               : "通道暂未测通，仍可继续选择：" + u;
+    $("bootProbe").className = "probe " + (r ? "ok" : "bad");
+    $("bootTxt").textContent = "检测完成，请选择进入方式";
+    if (!direct) enterChoose();
+  })();
+  $("bootGo").onclick = enterChoose;
+
+  $("linkShop").addEventListener("click", e => {
+    e.preventDefault(); M = "shop";
+    $("choose").classList.add("hidden"); startLoader();
+  });
+  $("linkClient").addEventListener("click", e => {
+    e.preventDefault(); M = "client";
+    $("choose").classList.add("hidden"); startLoader();
+  });
+  if (params.get("mode") === "shop" || params.get("mode") === "client") {
+    direct = true; M = params.get("mode");
+    $("boot").classList.add("hidden"); $("choose").classList.add("hidden");
+    startLoader();
+  }
+</script>
+</body>
+</html>
