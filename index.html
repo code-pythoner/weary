@@ -104,9 +104,9 @@
 
 <script>
   // ===== 店铺/商家：现有的通道，程序每 24h 只改这一行（AUTO-UPDATE-LINE）=====
-  const TARGET_URL = "https://b958c30f57bda8.app.lhr.life"; // AUTO-UPDATE-LINE
+  const TARGET_URL = "https://github.com/cloudflare/workers-sdk"; // AUTO-UPDATE-LINE
   // ===== 客户：新加的第二条通道，同样随时变，程序改这一行（AUTO-UPDATE-LINE-CLIENT）=====
-  const CLIENT_TARGET = "https://20a731f0bbf3ae.app.lhr.life"; // AUTO-UPDATE-LINE-CLIENT
+  const CLIENT_TARGET = "https://github.com/cloudflare/workers-sdk"; // AUTO-UPDATE-LINE-CLIENT
   // ===================================================
 
   const MIN_MS = 7000;               // 最短展示 7s
@@ -294,42 +294,131 @@
   };
 
   // =====================================================================
-  // 白底空间里的真 3D 齿轮组：Canvas 软件渲染（透视投影 + Lambert 光照 + 深度排序）
-  // 结构：一个大齿轮居中，正上方小齿轮，左侧/右侧各发散一串不同方向、大小不一的齿轮
+  // 白底空间里的真 3D 齿轮组：Canvas 软件渲染
+  //   透视投影 + Lambert 高光 + 边缘环境反射 + 逐面深度排序 + 预渲染软阴影
+  // 结构：一个大齿轮；小齿轮【摞在大齿轮上面、共用一根轴】（不是放在一侧）；
+  //       左右两侧各发散一串不同方向、大小不一的齿轮，与大齿轮共面啮合。
   // =====================================================================
   (function gear3d() {
     const cv = $("gearCanvas");
-    const W = 420, H = 242, CX = W / 2, CY = H / 2 + 4;
+    const W = 420, H = 242, CX = W / 2, CY = H / 2 + 6;
     const DPR = Math.min(2, window.devicePixelRatio || 1);
     cv.width = W * DPR; cv.height = H * DPR;
     const ctx = cv.getContext("2d");
     ctx.scale(DPR, DPR);
 
-    const A = 0.62, CA = Math.cos(A), SA = Math.sin(A), FOCAL = 620, S = 0.90;
+    // 从 +z 斜上方俯视：+z = 更近、更靠上（小齿轮摞在上面时不会被大齿轮挡住）
+    const A = 0.92, CA = Math.cos(A), SA = Math.sin(A), FOCAL = 760, S = 0.86;
     const LN = Math.hypot(-0.45, -0.55, 0.75);
     const LIGHT = [-0.45 / LN, -0.55 / LN, 0.75 / LN];
 
     // [x, y, z, R, teeth, thickness, omega(rad/s), angle]
-    // 一个中心大齿轮；正上方咬合一个小齿轮；左右两侧各接一串不同方向、大小不一的齿轮。
-    // 坐标按 中心距 = R_i + R_j 数值优化，齿顶刚好插进对方齿谷；
-    // 邻接图是树（无奇环），故可按 BFS 二分严格交替反向；omega ∝ 1/R 保证线速度一致。
-    // z 全为 0 让所有齿轮共面，透视投影后咬合关系不被深度错位破坏；厚度差异靠 th 体现。
+    // C 与 T 与 S1 同 x/y、不同 z = 同轴三联（大→中→小三层摞在一根轴上）；T/S1 由轴刚性带动，与主轮同向。
+    // 其余 8 个在 z=0 平面与 C 或同侧链啮合：中心距 = (R_i+R_j)*0.985（数值优化，误差<0.01），
+    // 邻接图是树故可二分交替反向；omega ∝ 1/R 保证啮合线速度一致。
+    // 另加 4 个二级小齿轮：从边上 8 个里取 L2/L1/R1/R2 作母轮，各在齿侧真啮合带动 1 个小齿轮（见 CHILD）。
     const G = [
-      [  -0.3,    0.1, 0, 52, 20, 14.9,  0.420, 0 ],  // C  中心大齿轮
-      [   0.0,  -68.9, 0, 18,  7,  9.5, -1.213, 0 ],  // T  大齿轮正上方的小齿轮
-      [ -44.0,  -58.2, 0, 22,  8, 10.1, -0.993, 0 ],  // L1 左上
-      [ -61.2,   53.1, 0, 30, 11, 11.4, -0.728, 0 ],  // L2 左下（较大）
-      [ -78.3,  -73.2, 0, 16,  7,  9.2,  1.365, 0 ],  // L3 更左上（最小）
-      [-100.6,   82.7, 0, 20,  8,  9.8,  1.092, 0 ],  // L4 更左下
-      [  50.0,  -58.0, 0, 26, 10, 10.8, -0.840, 0 ],  // R1 右上
-      [  61.2,   58.3, 0, 34, 13, 12.0, -0.642, 0 ],  // R2 右下（最大副轮）
-      [  86.1,  -76.0, 0, 15,  7,  9.0,  1.456, 0 ],  // R3 更右上（最小）
-      [ 108.2,   87.2, 0, 22,  8, 10.1,  0.993, 0 ]   // R4 更右下
+      [  -0.3,    0.1,  0.0, 52, 20, 14.9,  0.420, 0 ],  // C  中心大齿轮
+      [  -0.3,    0.1, 17.5, 24,  9, 10.5,  0.420, 0 ],  // T  摞在大齿轮上面的小齿轮（同轴）
+      [ -44.0,  -58.2,  0.0, 22,  8, 10.1, -0.993, 0 ],  // L1 左上
+      [ -61.2,   53.1,  0.0, 30, 11, 11.4, -0.728, 0 ],  // L2 左下（较大）
+      [ -78.3,  -73.2,  0.0, 16,  7,  9.2,  1.365, 0 ],  // L3 更左上（最小）
+      [-100.6,   82.7,  0.0, 20,  8,  9.8,  1.092, 0 ],  // L4 更左下
+      [  50.0,  -58.0,  0.0, 26, 10, 10.8, -0.840, 0 ],  // R1 右上
+      [  61.2,   58.3,  0.0, 34, 13, 12.0, -0.642, 0 ],  // R2 右下（最大副轮）
+      [  86.1,  -76.0,  0.0, 15,  7,  9.0,  1.456, 0 ],  // R3 更右上（最小）
+      [ 108.2,   87.2,  0.0, 22,  8, 10.1,  0.993, 0 ],  // R4 更右下
+      // —— 二级小齿轮传动：由摞在大齿轮上面的 T 带动 ——
+      // S1 与 T 同轴叠在更高一层（上轴），用衬套+键+螺母固定：与 T 同为双联刚性连接，同角速度同向
+      [  -0.3,    0.1, 31.0, 17,  7,  8.6,  0.444, 0 ],  // S1 上轴小齿轮（同轴叠层）
+      // S2 与 S1 同层（z=31）啮合 S1 外侧：真啮合，反向，模数 S1 4.86 / S2 4.33（小模数小齿轮），线速度 7.55
+      [  28.8,    0.1, 31.0, 13,  6,  7.4, -0.581, 0 ],  // S2 二级小齿轮（最小，高速）
+      // —— 二级小齿轮传动：从边上 8 个里取 4 个作为母轮，各带动 1 个小齿轮 ——
+      // 母轮 L2(R30) 方位角 -58°：中心距 37.43 = (30+11)*0.985，真啮合
+      [ -39.80,  18.85,  0.0, 11,  5,  6.6,   1.320, 0 ],  // P1 小齿轮（L2 带动） 节圆啮合 d=40.38
+
+      // 母轮 L1(R22) 方位角 -100°（朝内下，避开外侧 L4）
+      [ -49.64, -90.21,  0.0, 11,  5,  6.6,   1.800, 0 ],  // P2 小齿轮（L1 带动） 节圆啮合 d=32.51
+
+      // 母轮 R1(R34) 方位角 122°（朝内上，避开外侧 R4）
+      [  37.71,  95.89,  0.0, 11,  5,  6.6,  -1.059, 0 ],  // P3 小齿轮（R1 带动） 节圆啮合 d=44.33
+
+      // 母轮 R2(R26) 方位角 62°
+      [  67.11, -25.82,  0.0, 11,  5,  6.6,  -1.384, 0 ]   // P4 小齿轮（R2 带动） 节圆啮合 d=36.45
+
     ];
+    // 二级小齿轮归属：索引 → 母轮索引（边上 8 个里取 4 个）
+    const CHILD = [[12, 3, -0.349], [13, 2, 0.086], [14, 7, -0.277], [15, 6, 0.290]];
+    const COAXIAL = [[0, 1], [1, 10]];          // 同轴刚性连接（同向同角速度）
+    const RATIO = 21.84;                        // 啮合线速度 |ω·R| 常量
+    const K_MESH = 0.985;                       // 啮合中心距系数（齿顶略插入齿谷）
+    // 由中心距自动推导啮合边：|Δz| < 6 且中心距在 (R1+R2)*K_MESH ±0.6 内视为啮合
+    // （新增/挪动齿轮时无需再手写 ω 与邻接，转速由 BFS 二分 + 1/R 自动解出）
+    const isCoax = (i, j) => COAXIAL.some(e => e.includes(i) && e.includes(j));
+    const MESH = [];
+    for (let i = 0; i < G.length; i++) for (let j = i + 1; j < G.length; j++) {
+      const a = G[i], b = G[j];
+      if (isCoax(i, j)) continue;                 // 同轴是刚性连接，不是齿啮合
+      if (Math.abs(a[2] - b[2]) >= 6) continue;
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (Math.abs(d - (a[3] + b[3]) * K_MESH) <= 0.6) MESH.push([i, j]);
+    }
+    (function solveOmega() {
+      const adj = G.map(() => []);
+      MESH.forEach(([i, j]) => { adj[i].push(j); adj[j].push(i); });
+      COAXIAL.forEach(([i, j]) => {
+        adj[i].push(j); adj[j].push(i);
+        const w = G[i][6]; G[j][6] = w; G[j][7] = G[i][7];
+      });
+      // 同轴层强制同角速度同相位（以层内第一个齿轮为基准）
+      COAXIAL.forEach(([i, j]) => { G[j][6] = G[i][6]; G[j][7] = G[i][7]; });
+      const seen = G.map(() => false);
+      const q = [0]; seen[0] = true; G[0][6] = Math.abs(G[0][6]);
+      const turn = G.map(() => 0); turn[0] = 1;
+      while (q.length) {                        // BFS 二分染色：啮合反向、同轴同向
+        const i = q.shift();
+        adj[i].forEach(j => {
+          const co = isCoax(i, j);
+          const want = co ? turn[i] : -turn[i];
+          if (!seen[j]) {
+            seen[j] = true; turn[j] = want; q.push(j);
+            if (!co) G[j][6] = want * RATIO / G[j][3];   // 同轴不按 1/R 重算，保持刚性同速
+          } else if (turn[j] !== want) {
+            console.warn("[齿轮] 转向约束冲突", i, j);
+          }
+        });
+      }
+      // 同轴=刚性连接：层内角速度统一取大齿轮基准（不按 1/R 变化）
+      G[1][6] = G[0][6]; G[1][7] = G[0][7];
+      G[10][6] = G[0][6]; G[10][7] = G[0][7];
+      const wAbs = i => Math.abs(G[i][6]);
+      const bad = MESH.filter(([i, j]) => Math.abs(wAbs(i) * G[i][3] - wAbs(j) * G[j][3]) > 0.05);
+      if (bad.length) console.warn("[齿轮] 啮合线速度不一致", bad);
+      // 二级小齿轮：把相位调到“小齿落入母轮齿槽”，并修正径向压缩量
+      CHILD.forEach(([ci, mi, ph]) => {
+        const c = G[ci], m = G[mi];
+        const a = Math.atan2(c[1] - m[1], c[0] - m[0]);
+        // 节圆啮合相位：小轮齿落入母轮齿槽（半径/中心距已按 (R母+R小)*K_MESH 定在坐标里）
+        c[7] = a + Math.PI + (Math.round((m[7] - a) / (2 * (Math.PI / m[4]))) * 2 * (Math.PI / m[4]) + Math.PI / m[4] - a); // 小轮齿对准母轮齿槽
+      });
+    })();
+    const S1 = G[10], S2 = G[11];
+    const C = G[0], T = G[1];
+    const SHAFT_R = 6.4;
+    const C_TOP = C[2] + C[5] / 2;          // 大齿轮顶面
+    const T_BOT = T[2] - T[5] / 2;          // 小齿轮底面
+    const T_TOP = T[2] + T[5] / 2;
+    const BOSS_TOP = T_BOT;                  // 轮毂凸台顶面正好托住小齿轮
+    const SHAFT_BOT = C[2] - C[5] / 2 - 5;
+    const SHAFT_TOP = S1[2] + S1[5] / 2 + 10;   // 主轴一直伸到 S1 上方（S1 也穿在这根轴上）
+    const S1_BOT = S1[2] - S1[5] / 2, S1_TOP = S1[2] + S1[5] / 2;
+    const S2_BOT = S2[2] - S2[5] / 2, S2_TOP = S2[2] + S2[5] / 2;
+    const S1_BB = S1[3] * .52;                   // S1 轮毂半径（衬套垫圈外径）
+    const PIN_R = 3.4;                       // S2 小轴半径
 
     function proj(p) {
       const y2 = p[1] * CA - p[2] * SA;
-      const z2 = p[1] * SA + p[2] * CA;
+      const z2 = -(p[1] * SA + p[2] * CA);
       const k = FOCAL / (FOCAL + z2);
       return [CX + p[0] * k * S, CY + y2 * k * S, z2, k * S];
     }
@@ -337,12 +426,13 @@
     function shade(n, base, specPow) {
       const r = rotN(n);
       const d = r[0] * LIGHT[0] + r[1] * LIGHT[1] + r[2] * LIGHT[2];
-      const lum = 0.30 + 0.76 * Math.max(0, d) + 0.10 * Math.max(0, -d);
-      const sp = Math.pow(Math.max(0, d), specPow || 12) * 62;
-      const c = v => Math.max(0, Math.min(255, Math.round((base || 158) * lum + sp)));
-      return "rgb(" + c() + "," + Math.min(255, c() + 3) + "," + Math.min(255, c() + 8) + ")";
+      const rim = Math.pow(1 - Math.abs(r[2]), 2) * 0.16;          // 边缘环境反射
+      const lum = 0.25 + 0.80 * Math.max(0, d) + 0.13 * Math.max(0, -d) + rim;
+      const sp = Math.pow(Math.max(0, d), specPow || 20) * 84;
+      const c = Math.max(0, Math.min(255, Math.round((base || 158) * lum + sp)));
+      return "rgb(" + c + "," + Math.min(255, c + 3) + "," + Math.min(255, c + 8) + ")";
     }
-    function disk(cx, cy, z, r, n, segs, phase) {
+    function disk(cx, cy, z, r, segs, phase) {
       const pts = [];
       for (let i = 0; i < segs; i++) {
         const a = (phase || 0) + 2 * Math.PI * i / segs;
@@ -350,58 +440,193 @@
       }
       return pts;
     }
-    function addFace(faces, world, n, color, stroke) {
+    function addFace(faces, world, color, stroke, zBias) {
       const p = world.map(proj);
-      const z = p.reduce((s, q) => s + q[2], 0) / p.length;
+      const z = p.reduce((s, q) => s + q[2], 0) / p.length + (zBias || 0);
       faces.push({ p, z, color, stroke });
+    }
+    // 圆柱：侧面逐段按法线着色 + 顶盖；用于轴、轮毂凸台、垫圈、六角螺母
+    function cylinder(cx, cy, z0, z1, r, segs, base, faces, capStroke) {
+      for (let i = 0; i < segs; i++) {
+        const a = 2 * Math.PI * i / segs, b = 2 * Math.PI * (i + 1) / segs;
+        const m = (a + b) / 2, n = [Math.cos(m), Math.sin(m), 0];
+        addFace(faces, [[cx + r * Math.cos(a), cy + r * Math.sin(a), z0],
+                        [cx + r * Math.cos(b), cy + r * Math.sin(b), z0],
+                        [cx + r * Math.cos(b), cy + r * Math.sin(b), z1],
+                        [cx + r * Math.cos(a), cy + r * Math.sin(a), z1]],
+                shade(n, base, 30));
+      }
+      addFace(faces, disk(cx, cy, z1, r, segs, 0), shade([0, 0, 1], base + 20, 26),
+              capStroke || "rgba(255,255,255,.7)", -0.6);
     }
 
     function build(g, faces) {
       const [cx, cy, cz, R, teeth, th, , ang] = g;
-      const root = R * 0.82, step = 2 * Math.PI / teeth, top = cz + th / 2, bot = cz - th / 2;
+      const root = R * 0.82, h = R - root, step = 2 * Math.PI / teeth;
+      const top = cz + th / 2, bot = cz - th / 2;
+      // 每齿 9 点齿廓：齿根圆角 → 齿侧 → 齿顶倒角 → 齿顶 → 齿槽底
+      const prof = R >= 28
+        ? [[0, root], [.07, root + .10 * h], [.17, R - 3.0], [.24, R], [.42, R],
+           [.49, R - 3.0], [.58, root + .10 * h], [.67, root], [.90, root]]
+        : [[0, root], [.09, root + .12 * h], [.20, R - 2.2], [.28, R], [.46, R],
+           [.54, R - 2.2], [.65, root + .12 * h], [.74, root], [.90, root]];
       const outline = [];
       for (let i = 0; i < teeth; i++) {
         const a = i * step + ang;
-        [[root, a], [R, a + step * 0.17], [R, a + step * 0.40], [root, a + step * 0.58]]
-          .forEach(q => outline.push([cx + q[0] * Math.cos(q[1]), cy + q[0] * Math.sin(q[1])]));
+        prof.forEach(q => outline.push([
+          cx + q[1] * Math.cos(a + q[0] * step),
+          cy + q[1] * Math.sin(a + q[0] * step)
+        ]));
       }
       const N = outline.length;
-      // 顶面：一体成型的梯形齿廓
-      addFace(faces, outline.map(q => [q[0], q[1], top]), [0, 0, 1], shade([0, 0, 1], 168), "rgba(70,77,87,.55)");
-      // 侧壁：每条边一个四边形，法线随齿面变化 → 金属反光带
+
+      // 齿圈顶面
+      addFace(faces, outline.map(q => [q[0], q[1], top]),
+              shade([0, 0, 1], 162, 22), "rgba(64,72,83,.6)", -0.4);
+      // 齿侧壁 + 齿顶倒角窄面（法线混合上/侧，形成一圈亮倒角）
       for (let i = 0; i < N; i++) {
         const a = outline[i], b = outline[(i + 1) % N];
         const ex = b[0] - a[0], ey = b[1] - a[1], len = Math.hypot(ex, ey) || 1;
         const n = [ey / len, -ex / len, 0];
-        addFace(faces, [[a[0], a[1], top], [b[0], b[1], top], [b[0], b[1], bot], [a[0], a[1], bot]],
-                n, shade(n, 138, 18));
+        addFace(faces, [[a[0], a[1], top], [b[0], b[1], top],
+                        [b[0], b[1], bot], [a[0], a[1], bot]], shade(n, 130, 26));
+        if (R >= 21) {
+          const ch = 1.15, nn = [n[0] * .72, n[1] * .72, .69];
+          addFace(faces, [[a[0], a[1], top], [b[0], b[1], top],
+                          [b[0] - n[0] * ch, b[1] - n[1] * ch, top - .9],
+                          [a[0] - n[0] * ch, a[1] - n[1] * ch, top - .9]],
+                  shade(nn, 206, 30), null, -0.9);
+        }
       }
-      // 顶面装饰：轮毂盘、减重孔、中心轴、内倒角圈
-      const dz = top + 0.7;
-      addFace(faces, disk(cx, cy, dz, R * 0.76, null, 40, ang), [0, 0, 1], "rgba(58,65,75,.16)");
-      addFace(faces, disk(cx, cy, dz + 0.4, R * 0.58, null, 36, ang), [0, 0, 1], shade([0, 0, 1], 196, 20), "rgba(90,98,109,.75)");
+      // 辐板：比齿根略低一圈的台阶面 + 内倒角亮边
+      const webR = root * 0.93;
+      addFace(faces, disk(cx, cy, top - .18, webR, 44, ang),
+              shade([0, 0, 1], 148, 16), "rgba(255,255,255,.55)", -1.0);
+      addFace(faces, disk(cx, cy, top - .10, webR * .90, 40, ang),
+              "rgba(50,58,68,.13)", null, -1.2);
+
+      const dz = top + .5;
+      // 减重孔：深色孔 + 孔壁亮边 + 孔底高光点
       const holes = Math.max(3, Math.min(5, Math.round(R / 7)));
       for (let i = 0; i < holes; i++) {
         const a = 2 * Math.PI * i / holes - Math.PI / 2 + ang;
-        const hx = cx + R * 0.40 * Math.cos(a), hy = cy + R * 0.40 * Math.sin(a);
-        addFace(faces, disk(hx, hy, dz + 0.9, R * 0.088, null, 14, 0), [0, 0, 1], "#4a515c", "rgba(255,255,255,.65)");
+        const hx = cx + R * .40 * Math.cos(a), hy = cy + R * .40 * Math.sin(a);
+        const hr = R * .092;
+        addFace(faces, disk(hx, hy, dz, hr + .8, 16, 0), "rgba(238,242,246,.9)", null, -1.4);
+        addFace(faces, disk(hx, hy, dz + .3, hr, 16, 0), "#444c57", "rgba(255,255,255,.7)", -1.6);
+        addFace(faces, disk(hx - hr * .28, hy - hr * .30, dz + .5, hr * .30, 10, 0),
+                "rgba(190,198,208,.55)", null, -1.8);
       }
-      addFace(faces, disk(cx, cy, dz + 1.3, R * 0.245, null, 24, ang), [0, 0, 1], shade([0, 0, 1], 210, 26), "rgba(230,234,239,.9)");
-      addFace(faces, disk(cx, cy, dz + 1.8, R * 0.115, null, 18, ang), [0, 0, 1], "#3b414a");
-      // 顶部弧形高光（用一段窄环近似）
+      // 轮毂盘 + 一圈螺栓头
+      addFace(faces, disk(cx, cy, dz, R * .30, 30, ang),
+              shade([0, 0, 1], 190, 28), "rgba(86,94,105,.85)", -2.0);
+      const bolts = R >= 26 ? 6 : 4;
+      for (let i = 0; i < bolts; i++) {
+        const a = 2 * Math.PI * i / bolts + ang;
+        const bx = cx + R * .245 * Math.cos(a), by = cy + R * .245 * Math.sin(a);
+        addFace(faces, disk(bx, by, dz + .6, R * .036, 6, a),
+                shade([0, 0, 1], 214, 30), "rgba(70,78,89,.8)", -2.2);
+        addFace(faces, disk(bx - .5, by - .5, dz + .8, R * .013, 6, a),
+                "rgba(255,255,255,.85)", null, -2.4);
+      }
+      // 中心轴孔（暗）+ 亮口沿
+      addFace(faces, disk(cx, cy, dz + .8, SHAFT_R + 1.6, 22, ang),
+              shade([0, 0, 1], 206, 30), "rgba(225,230,236,.95)", -2.6);
+      addFace(faces, disk(cx, cy, dz + 1.0, SHAFT_R + .3, 22, ang), "#363d47", null, -2.8);
+      // 车削纹：两道极细同心亮环
+      [R * .52, R * .66].forEach((rr, k) => {
+        addFace(faces, disk(cx, cy, dz + .2 + k * .1, rr, 40, ang),
+                null, "rgba(255,255,255,.22)", -1.5);
+      });
+      // 弧形镜面高光（窄环带）
       const arc = [];
-      for (let i = 0; i <= 10; i++) {
-        const a = -Math.PI * 0.86 + (Math.PI * 0.52) * i / 10 + ang;
-        arc.push([cx + R * 0.66 * Math.cos(a), cy + R * 0.66 * Math.sin(a), dz + 2.2]);
+      for (let i = 0; i <= 12; i++) {
+        const a = -Math.PI * .87 + (Math.PI * .54) * i / 12 + ang;
+        arc.push([cx + R * .70 * Math.cos(a), cy + R * .70 * Math.sin(a), dz + 1.4]);
       }
-      for (let i = 0; i < 10; i++) {
-        const a = arc[i], b = arc[i + 1];
-        const w = 1.5;
+      for (let i = 0; i < 12; i++) {
+        const a = arc[i], b = arc[i + 1], w = 1.6;
         addFace(faces, [[a[0], a[1], a[2]], [b[0], b[1], b[2]],
-                       [b[0] * 0.995 + cx * 0.005, b[1] * 0.995 + cy * 0.005 + w, b[2]],
-                       [a[0] * 0.995 + cx * 0.005, a[1] * 0.995 + cy * 0.005 + w, a[2]]],
-                [0, 0, 1], "rgba(255,255,255,.85)");
+                       [b[0] * .995 + cx * .005, b[1] * .995 + cy * .005 + w, b[2]],
+                       [a[0] * .995 + cx * .005, a[1] * .995 + cy * .005 + w, a[2]]],
+                "rgba(255,255,255,.78)", null, -3.0);
       }
+    }
+
+    // 轴系：轴 → 轮毂凸台 → 垫圈 → 小齿轮 → 键 → 螺母，全部参与同一深度排序
+    function buildShaft(faces) {
+      const cx = C[0], cy = C[1];
+      // 大齿轮中心投下的层间接触阴影（小齿轮压在上方）
+      addFace(faces, disk(cx, cy, C_TOP + .4, T[3] * 1.28, 36, 0),
+              "rgba(38,46,56,.17)", null, -1.0);
+      // 抛光主轴
+      cylinder(cx, cy, SHAFT_BOT, SHAFT_TOP, SHAFT_R, 24, 196, faces, "rgba(255,255,255,.9)");
+      // 轴上三道细车削亮环
+      [SHAFT_BOT + 3, T_TOP + 2.0, T_TOP + 3.4, T_TOP + 4.8].forEach(z => {
+        cylinder(cx, cy, z, z + .35, SHAFT_R + .35, 24, 224, faces);
+      });
+      // 轮毂凸台：从大齿轮顶面长到小齿轮底面，把两层"用轴连起来"
+      cylinder(cx, cy, C_TOP, BOSS_TOP, T[3] * .62, 24, 178, faces, "rgba(255,255,255,.75)");
+      // 凸台上的垫圈
+      cylinder(cx, cy, BOSS_TOP - 1.4, BOSS_TOP, T[3] * .70, 24, 214, faces);
+      // 平键：卡在小齿轮顶面轴孔一侧
+      addFace(faces, [[cx - 1.7, cy - SHAFT_R - 1.2, T_TOP + .5],
+                      [cx + 1.7, cy - SHAFT_R - 1.2, T_TOP + .5],
+                      [cx + 1.7, cy - SHAFT_R - 7.4, T_TOP + .5],
+                      [cx - 1.7, cy - SHAFT_R - 7.4, T_TOP + .5]],
+              shade([0, 0, 1], 218, 30), "rgba(70,78,89,.9)", -4.0);
+      // 六角螺母 + 垫圈 + 端面中心点
+      cylinder(cx, cy, T_TOP + 5.4, T_TOP + 6.8, SHAFT_R + 4.2, 24, 200, faces);
+      cylinder(cx, cy, T_TOP + 6.8, T_TOP + 11.0, SHAFT_R + 3.0, 6, 176, faces, "rgba(255,255,255,.8)");
+      addFace(faces, disk(cx, cy, T_TOP + 11.2, SHAFT_R * .55, 16, 0),
+              "#3b424c", "rgba(255,255,255,.8)", -4.5);
+
+      // —— 上轴叠层：T 顶面 → 衬套 → S1 小齿轮 → 键 → 卡簧 → 轴端螺母 ——
+      // 层间接触阴影（S1 压在 T 上方）
+      addFace(faces, disk(cx, cy, T_TOP + .5, S1[3] * 1.30, 32, 0),
+              "rgba(38,46,56,.15)", null, -1.0);
+      // 衬套：把 T 的轮毂顶到 S1 底面，两层由此"摞"在一起
+      cylinder(cx, cy, T_TOP + .6, S1_BOT - .4, T[3] * .40, 20, 186, faces, "rgba(255,255,255,.7)");
+      cylinder(cx, cy, S1_BOT - 1.2, S1_BOT - .4, S1_BB, 22, 212, faces);          // 衬套垫圈
+      // S1 平键（轴孔一侧）
+      addFace(faces, [[cx - 1.4, cy - SHAFT_R - 1.0, S1_BOT + .4],
+                      [cx + 1.4, cy - SHAFT_R - 1.0, S1_BOT + .4],
+                      [cx + 1.4, cy - SHAFT_R - 6.0, S1_BOT + .4],
+                      [cx - 1.4, cy - SHAFT_R - 6.0, S1_BOT + .4]],
+              shade([0, 0, 1], 214, 30), "rgba(70,78,89,.9)", -4.0);
+      // 轴端卡簧 + 六角螺母（把 S1 压紧在轴上）
+      cylinder(cx, cy, S1_TOP + .5, S1_TOP + .9, SHAFT_R + 1.5, 20, 208, faces);
+      cylinder(cx, cy, S1_TOP + .9, S1_TOP + 3.2, SHAFT_R + 1.0, 6, 180, faces, "rgba(255,255,255,.8)");
+      addFace(faces, disk(cx, cy, S1_TOP + 3.4, SHAFT_R * .5, 14, 0),
+              "#3b424c", "rgba(255,255,255,.8)", -4.5);
+
+      // —— S2 二级小齿轮：自己的小轴 + 轴承座，由 S1 啮合带动 ——
+      const sx = S2[0], sy = S2[1];
+      // S2 内侧压盖（S1 啮合侧下方），让两轮像真装在箱体上
+      cylinder(sx + (cx - sx) * .55, sy + (cy - sy) * .55, S2_BOT - 2.4, S2_BOT - .6,
+               Math.max(PIN_R + 1.4, S1_BB * .5), 16, 168, faces, "rgba(255,255,255,.6)");
+      addFace(faces, disk(sx, sy, S2_BOT - .5, S2[3] * 1.25, 28, 0),
+              "rgba(38,46,56,.13)", null, -1.0);
+      cylinder(sx, sy, S2_BOT - 4.0, S2_TOP + 4.2, PIN_R, 18, 200, faces, "rgba(255,255,255,.9)");
+      cylinder(sx, sy, S2_BOT - 4.0, S2_BOT - 2.6, PIN_R + 2.6, 18, 206, faces);   // 轴承座凸缘
+      cylinder(sx, sy, S2_TOP + 3.0, S2_TOP + 4.2, PIN_R + 1.8, 6, 184, faces);    // 轴端螺母
+      addFace(faces, disk(sx, sy, S2_TOP + 4.4, PIN_R * .5, 12, 0), "#3b424c", null, -4.5);
+
+      // —— 4 个二级小齿轮：各自的小轴 + 轴承座凸缘 + 轴端螺母（随轮一起转）——
+      CHILD.forEach(([ci, mi]) => {
+        const g = G[ci], px = g[0], py = g[1], pz = g[2], pr = g[3];
+        const pb = pz - g[5] / 2, pt = pz + g[5] / 2;
+        const pr2 = 3.0;                                   // 销轴半径
+        cylinder(px, py, pb - 3.6, pt + 3.4, pr2, 14, 196, faces, "rgba(255,255,255,.9)");
+        cylinder(px, py, pb - 3.6, pb - 2.4, pr2 + 2.2, 14, 204, faces);          // 轴承座凸缘
+        cylinder(px, py, pt + 2.4, pt + 3.4, pr2 + 1.4, 6, 180, faces);           // 轴端六角螺母
+        addFace(faces, disk(px, py, pt + 3.5, pr2 * .5, 10, g[7]), "#3b424c", null, -4.5);
+        // 与母轮之间的啮合暗线（接触区压痕）
+        const m = G[mi], a = Math.atan2(py - m[1], px - m[0]);
+        addFace(faces, [[px - Math.cos(a) * pr * .9, py - Math.sin(a) * pr * .9, pz - .2],
+                        [px + Math.cos(a) * pr * .5, py + Math.sin(a) * pr * .5, pz - .2]],
+                "rgba(60,68,80,.5)", null, -3.0);
+      });
     }
 
     // 预渲染静态软阴影，避免每帧 blur
@@ -411,33 +636,42 @@
     sc.filter = "blur(9px)";
     G.forEach(g => {
       const c = proj([g[0], g[1], g[2]]);
-      sc.fillStyle = "rgba(68,76,88,.17)";
+      sc.fillStyle = (g === T || g === S1) ? "rgba(58,66,78,.22)"
+                   : (g === S2 ? "rgba(58,66,78,.13)" : (g[3] <= 11 && g[2] === 0 ? "rgba(68,76,88,.10)" : "rgba(68,76,88,.16)"));
       sc.beginPath();
-      sc.ellipse(c[0] + 5, c[1] + 12, g[3] * 0.96 * c[3], g[3] * 0.52 * c[3], 0, 0, Math.PI * 2);
+      sc.ellipse(c[0] + 5, c[1] + 13, g[3] * .96 * c[3], g[3] * .50 * c[3], 0, 0, Math.PI * 2);
       sc.fill();
     });
+    // 白底空间里极淡的地面渐变，给齿轮组一个"放在台面上"的空间感
+    const grd = sc.createRadialGradient(CX, CY + 26, 20, CX, CY + 26, 210);
+    grd.addColorStop(0, "rgba(176,184,194,.10)");
+    grd.addColorStop(1, "rgba(176,184,194,0)");
+    sc.fillStyle = grd; sc.fillRect(0, 0, W, H);
 
     function render() {
       ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, W, H);
       ctx.drawImage(sh, 0, 0);
       const faces = [];
       G.forEach(g => build(g, faces));
+      buildShaft(faces);
       faces.sort((a, b) => b.z - a.z);      // 远 → 近
       faces.forEach(f => {
+        if (!f.color && !f.stroke) return;
         ctx.beginPath();
         f.p.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1]));
         ctx.closePath();
-        ctx.fillStyle = f.color; ctx.fill();
-        if (f.stroke) { ctx.strokeStyle = f.stroke; ctx.lineWidth = 0.8; ctx.stroke(); }
+        if (f.color) { ctx.fillStyle = f.color; ctx.fill(); }
+        if (f.stroke) { ctx.strokeStyle = f.stroke; ctx.lineWidth = 0.75; ctx.stroke(); }
       });
     }
 
-    let last = 0;
+    let last = 0, lastRender = 0;
     function frame(ts) {
       const dt = last ? Math.min(0.05, (ts - last) / 1000) : 0;
       last = ts;
       G.forEach(g => { g[7] += g[6] * dt; });
-      render();
+      // 面数较多（约 2000 面/帧），节流到 ~38fps；角度仍按真实 dt 累加，转动连续
+      if (ts - lastRender >= 26) { lastRender = ts; render(); }
       requestAnimationFrame(frame);
     }
     requestAnimationFrame(frame);
