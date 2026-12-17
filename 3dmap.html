@@ -49,8 +49,24 @@
   pre{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:10px;
       overflow:auto;font:12px/1.5 "Courier New",monospace;max-height:260px}
   .muted{color:var(--sub);font-size:12.5px}
-  #cam{display:none;margin-top:10px}
-  #cam video{width:100%;max-width:360px;border-radius:8px;background:#000}
+  #cam{display:none;margin-top:10px;position:relative;width:fit-content}
+  #cam video{display:block;width:100%;max-width:360px;border-radius:8px;background:#000}
+  #camOverlay{position:absolute;left:0;top:0;pointer-events:none;border-radius:8px}
+  #cleanBox{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe;
+            padding:10px;display:none;text-align:center}
+  #cleanBox canvas{max-width:100%;max-height:260px;image-rendering:pixelated;
+                   border:1px solid var(--line);border-radius:6px}
+  .urlrow{display:flex;gap:8px;margin-top:10px}
+  .urlrow input{flex:1;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  .urlrow input:focus{outline:2px solid #c7d9ff;border-color:var(--blue)}
+  #previewBox{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe;
+              padding:10px;display:none;max-height:340px;overflow:auto}
+  #previewBox img{max-width:100%;max-height:280px;border:1px solid var(--line);border-radius:6px;
+                  background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 50%/16px 16px}
+  #previewBox iframe{width:100%;height:260px;border:1px solid var(--line);border-radius:6px;background:#fff}
+  #previewBox embed{width:100%;height:260px;border:1px solid var(--line);border-radius:6px}
+  #previewBox a{color:var(--blue);word-break:break-all}
+  .ptitle{font-size:13px;color:var(--blue);margin-bottom:8px;font-weight:600}
 </style>
 </head>
 <body>
@@ -71,11 +87,17 @@
     <div class="btns">
       <button class="primary" id="btnPick">📂 选择图片</button>
       <button id="btnSample">🎁 载入内置示例</button>
-      <button id="btnCam">📷 摄像头拍照</button>
-      <button id="btnShot" disabled>📸 拍下并识别</button>
+      <button id="btnCam">📷 摄像头文档模式</button>
+      <button id="btnShot" disabled>📸 拍下并修整</button>
       <button class="primary" id="btnRun" disabled>🔍 开始识别</button>
+      <button id="btnEnhance" disabled>🔧 修整并推理</button>
     </div>
-    <div id="cam"><video id="video" autoplay playsinline></video></div>
+    <div class="urlrow">
+      <input id="urlInput" type="url" placeholder="🌐 粘贴图片网址（https://…/xxx.png），需对方允许跨域读取">
+      <button id="btnUrl">从网址载入</button>
+    </div>
+    <div id="cam"><video id="video" autoplay playsinline muted></video>
+      <canvas id="camOverlay" width="360" height="360"></canvas></div>
     <div id="status">请先载入一张 CC3D 三维码图片</div>
     <div class="bar"><i id="bar"></i></div>
   </div>
@@ -94,6 +116,9 @@
         <button id="btnSave" disabled>💾 下载还原文件</button>
         <button id="btnCopy" disabled>📋 复制内容</button>
       </div>
+      <div id="cleanBox"><div class="ptitle" id="cleanTitle"></div><canvas id="cleanCv"></canvas>
+        <p class="muted" id="cleanNote"></p></div>
+      <div id="previewBox"><div class="ptitle" id="previewTitle"></div><div id="previewBody"></div></div>
       <details>
         <summary>使用说明 / 分级容量表 / 与二维码对比</summary>
         <pre id="cap"></pre>
@@ -101,6 +126,21 @@
 必须保留颜色：黑白打印或灰度化会丢掉第三维。识别链路：三值化 → 1:1:3:1:1 回字定位 →
 连通域精修 → 单应透视矫正 → 格式条定版本 → 三通道电平标定 → 8 色分类 → 反交织 →
 GF(256) Reed-Solomon 纠错（BM + Chien + Forney）→ 头部校验。
+支持从本地图片、图片网址、拖放、Ctrl+V 截图粘贴、摄像头实时识别载入；还原出的
+图片 / HTML / PDF / 网址 / JSON 会在下方直接预览，HTML 用无脚本沙箱渲染。
+Python 生成器读入文件时会在载荷前写入文件名头，因此下载还原文件会保留原后缀
+（如 还原_页面.html）；旧版纯载荷码图按 magic bytes 与文本特征自动嗅探后缀。
+图片网址需对方站点允许跨域读取（CORS），否则请另存为本地文件或截图粘贴。
+【文档模式 · 精准截取与修整】摄像头开启后实时画取景框：由三个定位符与右下对齐符求单应，
+再由格式条给出的精确格数反推整张码图的外接四边形，比通用"找最大四边形"更贴合斜拍与透视。
+取景时同时评估锐度与帧间位移，给出"偏模糊 / 抖动 / 占满画面"提示；边界锁定且稳定后
+连续抓 3–5 帧，逐帧重新精准截取，做反锐化掩膜去模糊、四角静区白电平的局部光照归一、
+逐格跨帧中值融合，再显示一张"修整后 8 色码图"。
+【模糊处算法推理】每格给出确定性 margin（到 0/1 顶点的距离 + 小窗方差 + 跨帧离散度），
+低置信格不硬猜，而是标成「擦除」并换算到交织流字节位置，交给 Reed-Solomon 做
+2e + s <= nsym 的擦除解码（Forney 伴随式 + BM + Chien + Forney）——比盲纠错
+(2e <= nsym) 多一倍能力；擦除预算按 85% 分配，超预算的格退回硬判决由 RS 纠错。
+定位符/格式条/对齐符按码制模板做结构推算。单张模糊照片也可点「🔧 修整并推理」。
 摄像头需在安全上下文（https / localhost）下使用；file:// 若不可用，
 可在本文件夹执行 python -m http.server 8000 后访问 http://localhost:8000/cc3d_web.html。</p>
       </details>
@@ -190,15 +230,44 @@ var CC3DWeb = (function () {
     }
     return pAdd(msg,E);
   }
-  function rsDecode(msg,nsym){
-    var full=Array.from(msg), synd=syndromes(full,nsym), mx=Math.max.apply(null,synd);
-    if(mx===0) return {data:Uint8Array.from(nsym?full.slice(0,full.length-nsym):full),corrected:0};
-    var loc=findErrorLocator(synd.slice(1),nsym);
-    var pos=findErrors(loc.slice().reverse(),full.length);
-    var fixed=correctErrata(full,synd,pos);
+  // Forney 伴随式：把已知擦除位置从伴随式里"挖掉"，让 BM 只处理未知错误。
+  // 与 reedsolo 的 rs_forney_syndromes 等价（fcr=0, generator=2）。
+  function forneySyndromes(synd,erasePos,nmess){
+    var fsynd=synd.slice(1),i,j,x;
+    for(i=0;i<erasePos.length;i++){
+      x=EXP[(nmess-1-erasePos[i])%255];
+      for(j=0;j<fsynd.length-1;j++) fsynd[j]=gfMul(fsynd[j],x)^fsynd[j+1];
+    }
+    return fsynd;
+  }
+  /** RS 解码，可带擦除位置 erased：满足 2*errors + erased <= nsym 即可恢复。
+   *  擦除比"盲纠错"强一倍，是模糊格算法推理的理论基础。 */
+  function rsDecode(msg,nsym,erased){
+    var erasePos=(erased||[]).slice(),full=Array.from(msg),N=full.length,i;
+    var clean=[],seen={};
+    for(i=0;i<erasePos.length;i++){
+      var p=erasePos[i]; if(p<0||p>=N) continue;
+      if(!seen[p]){seen[p]=1;clean.push(p);}
+    }
+    erasePos=clean;
+    if(erasePos.length>nsym) throw new Error("擦除数 "+erasePos.length+" 超出该等级上限 "+nsym);
+    var synd=syndromes(full,nsym),mx=Math.max.apply(null,synd);
+    if(mx===0) return {data:Uint8Array.from(nsym?full.slice(0,N-nsym):full),corrected:0,erasures:erasePos.length};
+    var fsynd=forneySyndromes(synd,erasePos,N);
+    var left=nsym-erasePos.length;
+    var pos=[],loc=null;
+    if(left>0){
+      loc=findErrorLocator(fsynd,left);
+      pos=findErrors(loc.slice().reverse(),N);
+    }
+    // 擦除数 + 2*未知错误数 必须 <= nsym
+    if(erasePos.length+2*pos.length>nsym)
+      throw new Error("RS 错误超出能力（擦除 "+erasePos.length+" + 错误 "+pos.length+"，上限 "+nsym+"）");
+    var fixed=correctErrata(full,synd,erasePos.concat(pos));
     if(Math.max.apply(null,syndromes(fixed,nsym))!==0)
       throw new Error("RS 纠错后校验仍未通过，错误超出该等级能力");
-    return {data:Uint8Array.from(nsym?fixed.slice(0,fixed.length-nsym):fixed),corrected:pos.length};
+    return {data:Uint8Array.from(nsym?fixed.slice(0,N-nsym):fixed),
+            corrected:pos.length+erasePos.length,erasures:erasePos.length};
   }
 
   // ---- 分级与布局（与 cc3d.py 的 get_layout 逐项对齐）----
@@ -577,6 +646,230 @@ var CC3DWeb = (function () {
     return {low:low,high:high};
   }
 
+  // ---- 模糊容忍的定位：反锐化掩膜 + 多尺度金字塔 + 软判决格式条 ----
+  /** 可分离 3×3 box blur 的 unsharp mask：让模糊的 finder 边界重新可扫。 */
+  function unsharp(img,amount){
+    var w=img.width,h=img.height,d=img.data,N=w*h,
+        tmp=new Float32Array(N*3),o=new Uint8ClampedArray(N*4),x,y,c,i,v,b,idx;
+    amount=(amount==null)?0.9:amount;
+    for(y=0;y<h;y++) for(x=0;x<w;x++) for(c=0;c<3;c++){
+      v=0;for(i=-1;i<=1;i++) v+=d[(y*w+Math.min(w-1,Math.max(0,x+i)))*4+c];
+      tmp[(y*w+x)*3+c]=v/3;
+    }
+    for(y=0;y<h;y++) for(x=0;x<w;x++){
+      idx=(y*w+x)*4;
+      for(c=0;c<3;c++){
+        v=d[idx+c];b=0;
+        for(i=-1;i<=1;i++) b+=tmp[(Math.min(h-1,Math.max(0,y+i))*w+x)*3+c];
+        o[idx+c]=Math.max(0,Math.min(255,v+amount*(v-b/3)));
+      }
+      o[idx+3]=255;
+    }
+    return {data:o,width:w,height:h};
+  }
+  function softClass(v,lv,r,c){
+    var out=0,ch,t,lo,hi;
+    for(ch=0;ch<3;ch++){
+      lo=levelAt(lv,r,c,ch,false);hi=levelAt(lv,r,c,ch,true);
+      t=(v[ch]-lo)/Math.max(hi-lo,1);
+      if(t>0.5) out|=(4>>ch);
+    }
+    return out;
+  }
+  /** 格式条用局部电平软判决分类，阴影/渐变光照下仍能定版本。 */
+  function detectVersionSoft(img,f){
+    var v,i,x,y,cells,got,h,lv,n,q=QUIET;
+    for(v=1;v<=VERSIONS;v++){
+      n=gridSize(v);h=homography(dstQuad(f,v),f.src);lv=localLevels(img,h,v);
+      cells=new Uint8Array(n*n);
+      for(i=9;i<16;i++){
+        x=q+i+0.5;y=q+0.5;
+        cells[i]=softClass(sampleCell(img,h,x,y),lv,0,i);
+        x=q+0.5;y=q+i+0.5;
+        cells[i*n]=softClass(sampleCell(img,h,x,y),lv,i,0);
+      }
+      got=readFormat(cells,n);
+      if(got&&got[0]===v) return {ver:v,ecc:got[1]};
+    }
+    throw new Error("格式条校验失败，无法判定版本（可能定位不准或图片不是 CC3D 三维码）");
+  }
+  /** 原图 / 锐化 / 半尺寸 / 半尺寸锐化 四种视图里挑第一个能定版本的定位结果，
+   *  坐标统一映回原图尺度。模糊图常在粗尺度上找回 1:1:3:1:1 模式。 */
+  function locateRobust(img){
+    var half=downscale(img,Math.max(1,Math.round(Math.max(img.width,img.height)/2))),
+        s=img.width/half.width,
+        variants=[{im:img,s:1},{im:unsharp(img,0.9),s:1},
+                  {im:half,s:s},{im:unsharp(half,0.9),s:s}],
+        last=null,i,T,f,F,ver;
+    for(i=0;i<variants.length;i++){
+      try{
+        T=triView(variants[i].im);f=findFinders(T);
+        F={src:f.src.map(function(p){return [p[0]*variants[i].s,p[1]*variants[i].s];}),
+           centers:f.centers.map(function(p){return [p[0]*variants[i].s,p[1]*variants[i].s];}),
+           unit:f.unit*variants[i].s,hits:f.hits,alignUsed:f.alignUsed};
+        ver=detectVersionSoft(img,F);
+        return {f:F,ver:ver,scale:variants[i].s,view:i};
+      }catch(e){last=e;}
+    }
+    throw last||new Error("未检测到回字定位符（1:1:3:1:1）");
+  }
+
+  // ---- 文档模式：精准四角 / 修整 / 局部光照 / 多帧融合 / 模糊格擦除推理 ----
+  /** 由码结构反推整张「文档」的外接四边形。
+   *  不是通用边缘检测，而是用定位符+对齐符的四个基准点求单应，
+   *  再把 (q-0.5 .. q+n+0.5) 的格坐标投回原图——格数由格式条精确给出，
+   *  因此比"找最大四边形"更精准，斜拍/透视下也贴合。 */
+  function docQuad(img){
+    var f,ver,loc=null,err=null;
+    try{ loc=locateRobust(img); }
+    catch(e){
+      err=e;
+      try{ f=findFinders(triView(img)); }
+      catch(e2){ throw e2; }
+      return {approx:approxQuad(f),error:err.message,f:f};
+    }
+    f=loc.f;ver=loc.ver;
+    var approx=approxQuad(f),n=gridSize(ver.ver),q=QUIET,
+        h=homography(dstQuad(f,ver.ver),f.src),lo=q-0.5,hi=q+n+0.5;
+    return {quad:[mapPoint(h,lo,lo),mapPoint(h,hi,lo),mapPoint(h,lo,hi),mapPoint(h,hi,hi)],
+            approx:approx,ver:ver.ver,ecc:ver.ecc,f:f,h:h,n:n,unit:f.unit,hits:f.hits,
+            view:loc.view};
+  }
+  function approxQuad(f){
+    var pts=f.src,cx=0,cy=0,i,out=[];
+    for(i=0;i<4;i++){cx+=pts[i][0]/4;cy+=pts[i][1]/4;}
+    for(i=0;i<4;i++) out.push([cx+(pts[i][0]-cx)*1.16,cy+(pts[i][1]-cy)*1.16]);
+    return out;
+  }
+  /** 透视修整：把 quad 拉成规整正方形（含 0.5 格白边），逐像素逆映射采样。 */
+  function rectify(img,quad,n,cell){
+    cell=cell||3;var W=Math.max(8,(n+1)*cell),H=W,y,x,p,v,o;
+    var hh=homography([[0,0],[W,0],[0,H],[W,H]],quad);
+    var d=new Uint8ClampedArray(W*H*4);
+    for(y=0;y<H;y++) for(x=0;x<W;x++){
+      p=mapPoint(hh,x+0.5,y+0.5);v=bilinear(img,p[0],p[1]);
+      o=(y*W+x)*4;d[o]=v[0];d[o+1]=v[1];d[o+2]=v[2];d[o+3]=255;
+    }
+    return {data:d,width:W,height:H};
+  }
+  /** 四角静区白 + 左上 finder 黑环 → 每角一组黑白电平。
+   *  格级双线性插值出局部电平，可抵消文档模式常见的单边阴影/渐变光照。 */
+  function localLevels(img,h,ver){
+    var n=gridSize(ver),q=QUIET,total=n+2*q,
+        corners=[[2,2],[total-3,2],[2,total-3],[total-3,total-3]],
+        highs=[],blacks=[],dr,dc,d,c,x,y,v,sum;
+    for(var ci=0;ci<4;ci++){
+      var bx=corners[ci][0],by=corners[ci][1],acc=[0,0,0],cnt=0;
+      for(var oy=-1;oy<=1;oy++) for(var ox=-1;ox<=1;ox++){
+        v=sampleCell(img,h,bx+ox*0.3,by+oy*0.3);
+        for(c=0;c<3;c++) acc[c]+=v[c];cnt++;
+      }
+      highs.push(acc.map(function(a){return a/cnt;}));
+    }
+    for(dr=0;dr<7;dr++) for(dc=0;dc<7;dc++){
+      d=Math.max(Math.abs(dr-3),Math.abs(dc-3));
+      if(d===3){x=q+dc+0.5;y=q+dr+0.5;blacks.push(sampleCell(img,h,x,y));}
+    }
+    var low=[0,0,0];
+    for(c=0;c<3;c++) low[c]=median(blacks.map(function(a){return a[c];}));
+    var ok=true;
+    for(ci=0;ci<4;ci++) for(c=0;c<3;c++) if(highs[ci][c]-low[c]<30) ok=false;
+    if(!ok){low=[0,0,0];highs=[[255,255,255],[255,255,255],[255,255,255],[255,255,255]];}
+    return {low:low,highs:highs,n:n};
+  }
+  function levelAt(lv,r,c,ch,isHigh){
+    var n=lv.n,u=c/(n-1),v=r/(n-1),k;
+    function g(arr){return arr[0][ch]*(1-u)*(1-v)+arr[1][ch]*u*(1-v)
+                        +arr[2][ch]*(1-u)*v+arr[3][ch]*u*v;}
+    return isHigh?g(lv.highs):lv.low[ch];
+  }
+  /** 单帧：逐格采样 3×3 小窗，归一化到局部电平，给出每格"确定性" margin。 */
+  function sampleFrame(img,h,lay,lv){
+    var n=lay.n,q=QUIET,N=n*n,rgb=new Float32Array(N*3),margin=new Float32Array(N),
+        r,c,x,y,v,i,ch,t,m,lo,hi;
+    for(r=0;r<n;r++){y=q+r+0.5;
+      for(c=0;c<n;c++){x=q+c+0.5;
+        v=sampleCell(img,h,x,y);i=r*n+c;m=1;
+        for(ch=0;ch<3;ch++){
+          lo=levelAt(lv,r,c,ch,false);hi=levelAt(lv,r,c,ch,true);
+          t=(v[ch]-lo)/Math.max(hi-lo,1);
+          rgb[i*3+ch]=t;
+          m=Math.min(m,Math.abs(t-0.5)*2);      // 0=完全模糊/中间色, 1=明确 0 或 1
+        }
+        margin[i]=m;
+      }}
+    return {rgb:rgb,margin:margin};
+  }
+  /** 多帧：每格每通道取跨帧中值（抗运动模糊/手抖），
+   *  结合帧内 margin 与跨帧离散度得到置信度；低于阈值的格标为「擦除」。 */
+  function fuseFrames(frames,lay,threshold){
+    var N=lay.n*lay.n,F=frames.length,rgb=new Float32Array(N*3),
+        margin=new Float32Array(N),erased=[],i,ch,k,vals,med,spread,m,fr;
+    threshold=(threshold==null)?0.28:threshold;
+    for(i=0;i<N;i++){
+      m=1;
+      for(ch=0;ch<3;ch++){
+        vals=new Array(F);
+        for(k=0;k<F;k++) vals[k]=frames[k].rgb[i*3+ch];
+        vals.sort(function(a,b){return a-b;});
+        med=(F%2)?vals[F>>1]:(vals[F/2-1]+vals[F/2])/2;
+        spread=vals[F-1]-vals[0];
+        rgb[i*3+ch]=med;
+        m=Math.min(m,Math.abs(med-0.5)*2*(1-0.65*Math.min(spread,1)));
+      }
+      fr=0;for(k=0;k<F;k++) fr+=frames[k].margin[i];fr/=F;
+      m=Math.min(m,fr);margin[i]=m;
+      if(m<threshold) erased.push(i);
+    }
+    return {rgb:rgb,margin:margin,erased:erased};
+  }
+  /** 模糊格 → 受影响的交织流字节位置（RS 符号是字节，1 格跨 3 bit）。 */
+  function cellsToBytesWithErase(cells,lay,erased){
+    var out=new Uint8Array(Math.floor(lay.data_cells*3/8)),
+        eBytes={},b=0,acc=0,cnt=0,i,j,idx,gb;
+    for(i=0;i<lay.data_cells;i++){
+      var cp=lay.data_pos[i],bad=erased&&erased[cp];
+      idx=cells[cp];
+      var bs=[(idx>>2)&1,(idx>>1)&1,idx&1];
+      for(j=0;j<3;j++){
+        gb=i*3+j;
+        if(bad) eBytes[Math.floor(gb/8)]=1;
+        acc=(acc<<1)|bs[j];cnt++;
+        if(cnt===8){if(b<out.length)out[b]=acc;b++;acc=0;cnt=0;}
+      }
+    }
+    return {stream:out,erased:Object.keys(eBytes).map(Number)};
+  }
+  /** 用融合后的每格 RGB 重建一张"修整干净"的 8 色码图（保留静区与定位符模板）。 */
+  function renderClean(lay,rgb,cell,erased){
+    cell=cell||2;var n=lay.n,q=QUIET,total=n+2*q,W=total*cell,
+        d=new Uint8ClampedArray(W*W*4),r,c,i,ch,t,v,y,x,o;
+    for(i=0;i<W*W;i++){d[i*4]=255;d[i*4+1]=255;d[i*4+2]=255;d[i*4+3]=255;}
+    function put(gr,gc,val,special){
+      for(y=0;y<cell;y++) for(x=0;x<cell;x++){
+        o=(((q+gr)*cell+y)*W+(q+gc)*cell+x)*4;
+        if(special){d[o]=245;d[o+1]=198;d[o+2]=110;}   // 琥珀色 = 由 RS 擦除推理补回
+        else {d[o]=(val&4)?0:255;d[o+1]=(val&2)?0:255;d[o+2]=(val&1)?0:255;}
+      }
+    }
+    for(r=0;r<n;r++) for(c=0;c<n;c++){
+      i=r*n+c;v=0;
+      for(ch=0;ch<3;ch++) if(rgb[i*3+ch]>0.5) v|=(4>>ch);
+      put(r,c,v,erased&&erased[i]);
+    }
+    // 定位符 / 对齐符 / 格式条按码制模板覆盖：这些格子内容已知，属"结构推算"
+    var f=[[0,0],[0,n-7],[n-7,0]],fr,fc,dd;
+    for(var k=0;k<3;k++) for(fr=0;fr<7;fr++) for(fc=0;fc<7;fc++){
+      dd=Math.max(Math.abs(fr-3),Math.abs(fc-3));
+      put(f[k][0]+fr,f[k][1]+fc,(dd===3||dd<=1)?0:7);
+    }
+    for(fr=0;fr<5;fr++) for(fc=0;fc<5;fc++){
+      dd=Math.max(Math.abs(fr-2),Math.abs(fc-2));
+      put(n-5+fr,n-5+fc,(dd===2||dd===0)?0:7);
+    }
+    return {data:d,width:W,height:W};
+  }
+
   // ---- 解包 / 反交织 / 头部校验 ----
   function cellsToBytes(cells,lay){
     var bits=lay.data_cells*3,usable=Math.floor(bits/8)*8,out=new Uint8Array(usable/8),
@@ -592,22 +885,34 @@ var CC3DWeb = (function () {
     }
     return out;
   }
-  function deinterleave(stream,lay){
-    var blen=lay.block_data+lay.block_nsym,need=lay.nblocks*blen,i,j;
+  function deinterleave(stream,lay,erasedBytes){
+    var blen=lay.block_data+lay.block_nsym,need=lay.nblocks*blen,i,j,per=[];
     if(stream.length<need) throw new Error("码字不足："+stream.length+" < "+need);
-    var blocks=[],msg=[],corrected=0;
-    for(j=0;j<lay.nblocks;j++) blocks.push(new Array(blen));
+    var blocks=[],msg=[],corrected=0,erasures=0;
+    for(j=0;j<lay.nblocks;j++){blocks.push(new Array(blen));per.push([]);}
     for(i=0;i<blen;i++) for(j=0;j<lay.nblocks;j++) blocks[j][i]=stream[i*lay.nblocks+j];
+    (erasedBytes||[]).forEach(function(s){
+      if(s>=0&&s<need) per[s%lay.nblocks].push(Math.floor(s/lay.nblocks));
+    });
+    for(j=0;j<lay.nblocks;j++) if(per[j].length>lay.block_nsym)
+      per[j]=per[j].slice(0,lay.block_nsym);
     for(j=0;j<lay.nblocks;j++){
-      var r=rsDecode(blocks[j],lay.block_nsym);
+      var r=rsDecode(blocks[j],lay.block_nsym,per[j]);
       for(i=0;i<r.data.length;i++) msg.push(r.data[i]);
-      corrected+=r.corrected;
+      corrected+=r.corrected;erasures+=r.erasures;
     }
-    return {msg:Uint8Array.from(msg),corrected:corrected};
+    return {msg:Uint8Array.from(msg),corrected:corrected,erasures:erasures};
   }
 
-  /** 主入口：img = {data:Uint8ClampedArray(RGBA), width, height} */
-  function recognize(img){
+  /** 主入口：img = {data:Uint8ClampedArray(RGBA), width, height}
+   *  opts.soft   → 启用软判决：模糊格标擦除，交给 RS 做 2e+s<=nsym 的推理
+   *  opts.frames → 多帧 ImageData 数组，做中值融合去运动模糊/手抖 */
+  function recognize(img,opts){
+    opts=opts||{};
+    if(!opts.soft&&(!opts.frames||opts.frames.length<2)) return recognizePlain(img);
+    return recognizeSmart(img,opts);
+  }
+  function recognizePlain(img){
     img=downscale(img,2400);
     var T=triView(img), f=findFinders(T);
     var ver=detectVersion(img,f), lay=getLayout(ver.ver,ver.ecc);
@@ -629,13 +934,68 @@ var CC3DWeb = (function () {
     var length=(m[6]*16777216)+(m[7]*65536)+(m[8]*256)+m[9];
     if(length>lay.capacity) throw new Error("载荷长度字段异常："+length);
     return {payload:m.slice(HEADER_LEN,HEADER_LEN+length),
-            info:{ver:ver.ver,ecc:ver.ecc,n:n,corrected:res.corrected,capacity:lay.capacity,
+            info:{ver:ver.ver,ecc:ver.ecc,n:n,corrected:res.corrected,erasures:0,suspect:0,
+                  frames:1,mode:'plain',capacity:lay.capacity,
                   cells:lay.data_cells,hits:f.hits,unit:f.unit,alignUsed:f.alignUsed,
                   low:lv.low,high:lv.high,finders:f.centers}};
   }
+  /** 文档模式识别：精准四角 → 多帧融合 → 局部光照修整 → 模糊格擦除推理。 */
+  function recognizeSmart(img,opts){
+    var frames=(opts.frames&&opts.frames.length)?opts.frames:[img],i;
+    var base=downscale(frames[0],2400);
+    var loc=locateRobust(base),f=loc.f,ver=loc.ver,lay=getLayout(ver.ver,ver.ecc);
+    var samples=[],h0=null,fr,ff,h,lv,enh;
+    for(i=0;i<frames.length;i++){
+      fr=downscale(frames[i],2400);
+      enh=unsharp(fr,0.7);                       // 修整：反锐化掩膜去模糊
+      try{
+        ff=(i===0)?f:locateRobust(fr).f;          // 每帧重新精准截取，抗手抖
+      }catch(e){ if(i===0) throw e; ff=f; }
+      h=homography(dstQuad(ff,lay.ver),ff.src);
+      if(i===0) h0=h;
+      lv=localLevels(enh,h,lay.ver);             // 局部光照修整
+      samples.push(sampleFrame(enh,h,lay,lv));
+    }
+    var fused=fuseFrames(samples,lay,opts.threshold);
+    var cells=new Uint8Array(lay.n*lay.n),N=cells.length;
+    for(i=0;i<N;i++) cells[i]=(fused.rgb[i*3]>0.5?4:0)+(fused.rgb[i*3+1]>0.5?2:0)
+                              +(fused.rgb[i*3+2]>0.5?1:0);
+    // 擦除预算：按置信度从最模糊开始收，留 15% 余量给未知错误。
+    // 超预算的格退回硬判决，由 RS 当"错误"纠，避免模糊过多时直接放弃。
+    var budget=Math.floor(lay.nblocks*lay.block_nsym*0.85),
+        idxOf=new Int32Array(lay.n*lay.n).fill(-1),k;
+    for(k=0;k<lay.data_pos.length;k++) idxOf[lay.data_pos[k]]=k;
+    var sorted=fused.erased.slice().sort(function(a,b){return fused.margin[a]-fused.margin[b];});
+    var erSet={},eBytes={},used=0,s,cp,di,add=[],fresh,j2;
+    for(s=0;s<sorted.length;s++){
+      cp=sorted[s];di=idxOf[cp];if(di<0) continue;
+      add=[];for(j2=0;j2<3;j2++) add.push(Math.floor((di*3+j2)/8));
+      fresh=0;for(k=0;k<add.length;k++) if(!eBytes[add[k]]) fresh++;
+      if(used+fresh>budget) break;
+      for(k=0;k<add.length;k++) eBytes[add[k]]=1;
+      used+=fresh;erSet[cp]=1;
+    }
+    var cb=cellsToBytesWithErase(cells,lay,erSet);
+    var res=deinterleave(cb.stream,lay,cb.erased),m=res.msg;
+    for(i=0;i<4;i++) if(m[i]!==MAGIC[i])
+      throw new Error("MAGIC 校验失败：这不是 CC3D 码，或纠错等级选错");
+    if(m[4]!==ver.ver||m[5]!==ECC_LEVELS.indexOf(ver.ecc))
+      throw new Error("头部版本/纠错等级与格式条不一致");
+    var length=(m[6]*16777216)+(m[7]*65536)+(m[8]*256)+m[9];
+    if(length>lay.capacity) throw new Error("载荷长度字段异常："+length);
+    // 精准四角（供 UI 画取景框与修整预览）
+    var q=QUIET,lo=q-0.5,hi=q+lay.n+0.5;
+    var quad=[mapPoint(h0,lo,lo),mapPoint(h0,hi,lo),mapPoint(h0,lo,hi),mapPoint(h0,hi,hi)];
+    return {payload:m.slice(HEADER_LEN,HEADER_LEN+length),
+            clean:renderClean(lay,fused.rgb,3,erSet),
+            info:{ver:ver.ver,ecc:ver.ecc,n:lay.n,corrected:res.corrected,
+                  erasures:res.erasures,suspect:fused.erased.length,frames:samples.length,
+                  mode:'doc',capacity:lay.capacity,cells:lay.data_cells,hits:f.hits,
+                  unit:f.unit,alignUsed:f.alignUsed,finders:f.centers,quad:quad}};
+  }
 
-  return {recognize:recognize,getLayout:getLayout,gridSize:gridSize,
-          VERSIONS:VERSIONS,ECC_LEVELS:ECC_LEVELS,MAGIC:MAGIC};
+  return {recognize:recognize,docQuad:docQuad,rectify:rectify,getLayout:getLayout,
+          gridSize:gridSize,VERSIONS:VERSIONS,ECC_LEVELS:ECC_LEVELS,MAGIC:MAGIC};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
 </script>
@@ -645,87 +1005,422 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
 (function(){
   "use strict";
   var $=function(id){return document.getElementById(id);};
-  var core=CC3DWeb, imgData=null, payload=null, stream=null;
+  var core=CC3DWeb, imgData=null, result=null, cleanImg=null, stream=null,
+      camTimer=null, camTries=0, camRunning=false, objectUrl=null,
+      frameBuf=[], lastQuad=null, lastDocAt=0;
   var cv=$("cv"), ctx=cv.getContext("2d");
+  var ov=$("camOverlay"), octx=ov.getContext("2d");
 
+  // ---------- 载荷解封装与内容类型嗅探（与 cc3d.py 的 pack_file / sniff_kind 对齐）----------
+  function unpackPayload(p){
+    var magic=[67,67,51,68,70,49],i,n,name;
+    if(p.length>=8){
+      for(i=0;i<6;i++) if(p[i]!==magic[i]) return {name:null,data:p};
+      n=(p[6]<<8)|p[7];
+      if(n>0&&8+n<=p.length){
+        try{
+          name=new TextDecoder("utf-8",{fatal:true}).decode(p.slice(8,8+n));
+          if(!/[\/\\]/.test(name)&&name.trim()) return {name:name,data:p.slice(8+n)};
+        }catch(e){}
+      }
+    }
+    return {name:null,data:p};
+  }
+  var KIND_MAP={".png":"image",".jpg":"image",".jpeg":"image",".gif":"image",
+    ".webp":"image",".bmp":"image",".svg":"image",".ico":"image",
+    ".html":"html",".htm":"html",".url":"url",".json":"json",".md":"text",".txt":"text",
+    ".csv":"text",".py":"text",".js":"text",".css":"text",".xml":"text",
+    ".pdf":"pdf",".zip":"binary",".bin":"binary"};
+  var DEFAULT_NAMES={image:"还原图片.png",html:"还原网页.html",url:"还原网址.url",
+    pdf:"还原文档.pdf",json:"还原数据.json",text:"还原文本.txt",binary:"还原文件.bin",
+    zip:"还原压缩包.zip"};
+  /** 按内容嗅探：返回 {kind, ext}，ext 为 null 表示无法推断具体类型。 */
+  function contentProbe(data){
+    var h=data.subarray(0,Math.min(16,data.length));
+    function starts(a,off){off=off||0;for(var i=0;i<a.length;i++) if(h[off+i]!==a[i]) return false;return true;}
+    var magics=[[[137,80,78,71,13,10,26,10],".png"],[[255,216,255],".jpg"],
+      [[71,73,70,56,55,97],".gif"],[[71,73,70,56,57,97],".gif"],
+      [[37,80,68,70],".pdf"],[[80,75,3,4],".zip"]],i;
+    for(i=0;i<magics.length;i++) if(starts(magics[i][0])) return {kind:KIND_MAP[magics[i][1]],ext:magics[i][1]};
+    if(starts([82,73,70,70])&&starts([87,69,66,80],8)) return {kind:"image",ext:".webp"};
+    if(starts([66,77])) return {kind:"image",ext:".bmp"};
+    var s;
+    try{ s=new TextDecoder("utf-8",{fatal:true}).decode(data); }
+    catch(e){ return {kind:"binary",ext:null}; }
+    var low=s.replace(/^\s+/,"").slice(0,256).toLowerCase();
+    if(low.indexOf("<!doctype html")===0||low.indexOf("<html")===0||low.slice(0,200).indexOf("<html")>=0)
+      return {kind:"html",ext:".html"};
+    if(low.slice(0,200).indexOf("<svg")>=0) return {kind:"image",ext:".svg"};
+    if((low.indexOf("http://")===0||low.indexOf("https://")===0)&&s.trim().indexOf("\n")<0)
+      return {kind:"url",ext:".url"};
+    if(low.charAt(0)==="{"||low.charAt(0)==="["){
+      try{ JSON.parse(s); return {kind:"json",ext:".json"}; }catch(e){}
+    }
+    if(low.indexOf("# ")===0||s.indexOf("\n## ")>=0||s.indexOf("\n| ---")>=0)
+      return {kind:"text",ext:".md"};
+    return {kind:"text",ext:".txt"};
+  }
+  /** 无后缀 / 未知后缀文件：按内容推算后缀并补上，返回 {name,kind,note,original}。 */
+  function sniff(name,data){
+    var ext=(name&&name.lastIndexOf(".")>=0)?name.slice(name.lastIndexOf(".")).toLowerCase():"";
+    var pr=contentProbe(data),kind=pr.kind,probed=pr.ext,base={original:name||null};
+    if(ext&&KIND_MAP[ext]) return Object.assign(base,{name:name,kind:KIND_MAP[ext],note:""});
+    // 点文件（.gitignore / .env）是约定无后缀名，原样保留
+    if(name&&name.charAt(0)==="."&&name.split(".").length===2)
+      return Object.assign(base,{name:name,kind:kind,note:"点文件 "+name+" 按原样保留无后缀名"});
+    if(probed===null){
+      if(name) return Object.assign(base,{name:name,kind:"binary",
+        note:"原文件名 "+name+" 无后缀，内容类型无法推断，已原样保留"});
+      return Object.assign(base,{name:DEFAULT_NAMES.binary,kind:"binary",note:""});
+    }
+    if(!name){
+      var dn=(kind==="image"&&probed!==".png")?"还原图片"+probed
+            :(kind==="binary"&&probed===".zip")?DEFAULT_NAMES.zip
+            :(kind==="text"&&probed===".md")?"还原文档.md":DEFAULT_NAMES[kind];
+      return Object.assign(base,{name:dn,kind:kind,note:""});
+    }
+    if(name.toLowerCase().slice(-probed.length)===probed)
+      return Object.assign(base,{name:name,kind:kind,note:""});
+    var note=ext?("原后缀 "+ext+" 未登记，已按内容补 "+probed)
+                :("原文件名 "+name+" 无后缀，已按内容补 "+probed);
+    return Object.assign(base,{name:name+probed,kind:kind,note:note});
+  }
+  function mimeFor(name){
+    var ext=(name&&name.lastIndexOf(".")>=0)?name.slice(name.lastIndexOf(".")).toLowerCase():"";
+    return {".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".gif":"image/gif",
+      ".webp":"image/webp",".bmp":"image/bmp",".svg":"image/svg+xml",".pdf":"application/pdf",
+      ".html":"text/html;charset=utf-8",".htm":"text/html;charset=utf-8"}[ext]
+      ||"application/octet-stream";
+  }
+  function asText(data){
+    try{ return new TextDecoder("utf-8",{fatal:true}).decode(data); }
+    catch(e){ return null; }
+  }
+
+  // ---------- 界面辅助 ----------
   function setStatus(msg,cls,pct){
     var s=$("status"); s.textContent=msg; s.className=cls||"";
     $("bar").style.width=(pct==null?0:pct)+"%";
   }
   function showImage(img){
-    var w=img.width,h=img.height,M=320,f=Math.min(M/w,M/h,1);
+    var w=img.width||img.naturalWidth||img.videoWidth,
+        h=img.height||img.naturalHeight||img.videoHeight;
+    if(!w||!h) return;
+    var M=320,f=Math.min(M/w,M/h,1);
     cv.width=Math.max(1,Math.round(w*f));cv.height=Math.max(1,Math.round(h*f));
     ctx.clearRect(0,0,cv.width,cv.height);
-    if(img instanceof HTMLCanvasElement||img instanceof Image) ctx.drawImage(img,0,0,cv.width,cv.height);
-    else { var d=ctx.createImageData(w,h); d.data.set(img.data);
-           cv.width=w;cv.height=h;ctx.putImageData(d,0,0); }
+    ctx.drawImage(img,0,0,cv.width,cv.height);
     $("dim").textContent="原图 "+w+"×"+h+" px · 预览缩放显示（识别使用原始像素）";
   }
+  function resetResult(){
+    result=null;cleanImg=null;
+    $("kv").innerHTML="";$("out").value="";
+    $("btnSave").disabled=true;$("btnCopy").disabled=true;
+    $("previewBox").style.display="none";$("previewBody").innerHTML="";
+    $("cleanBox").style.display="none";
+    if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
+  }
+  function setImgData(d,label){
+    imgData=d;$("btnRun").disabled=false;$("btnEnhance").disabled=false;
+    resetResult();
+    setStatus("已载入"+(label?"："+label:"")+"，点「🔍 开始识别」或「🔧 修整并推理」","",8);
+  }
   function loadFromImage(imgEl,label){
-    var c=document.createElement("canvas"),w=imgEl.naturalWidth||imgEl.videoWidth||imgEl.width,
+    var w=imgEl.naturalWidth||imgEl.videoWidth||imgEl.width,
         h=imgEl.naturalHeight||imgEl.videoHeight||imgEl.height;
-    c.width=w;c.height=h;c.getContext("2d").drawImage(imgEl,0,0,w,h);
-    imgData=c.getContext("2d").getImageData(0,0,w,h);
-    showImage(imgEl);
-    $("btnRun").disabled=false;
-    $("kv").innerHTML=""; $("out").value=""; $("btnSave").disabled=true; $("btnCopy").disabled=true;
-    setStatus("已载入"+(label?"："+label:"")+"，点「🔍 开始识别」","",8);
+    if(!w||!h){setStatus("图片尺寸为 0，视频可能尚未就绪","err");return false;}
+    try{
+      var c=document.createElement("canvas");c.width=w;c.height=h;
+      c.getContext("2d").drawImage(imgEl,0,0,w,h);
+      var d=c.getContext("2d").getImageData(0,0,w,h);
+      showImage(imgEl); setImgData(d,label); return true;
+    }catch(e){
+      setStatus("该图片不允许跨域读取像素（CORS）：请右键另存到本地后点「📂 选择图片」，或截图后 Ctrl+V 粘贴","err");
+      return false;
+    }
   }
   function loadFile(file){
-    if(!file||!file.type.startsWith("image/")){setStatus("请选择图片文件","err");return;}
+    if(!file){return;}
     var url=URL.createObjectURL(file),im=new Image();
     im.onload=function(){loadFromImage(im,file.name);URL.revokeObjectURL(url);};
-    im.onerror=function(){setStatus("图片读取失败","err");URL.revokeObjectURL(url);};
+    im.onerror=function(){setStatus("图片读取失败（请确认是图片文件）","err");URL.revokeObjectURL(url);};
     im.src=url;
+  }
+
+  // ---------- 识别 / 结果 / 修整预览 ----------
+  function decodeWith(opts){
+    var r=core.recognize(opts.frames?opts.frames[0]:imgData,opts);
+    var un=unpackPayload(r.payload),sk=sniff(un.name,un.data);
+    result={payload:r.payload,info:r.info,name:un.name,data:un.data,
+            filename:sk.name,kind:sk.kind,note:sk.note||"",original:sk.original};
+    cleanImg=r.clean||null;
+    showResult();return true;
+  }
+  function showResult(){
+    var info=result.info,lay=core.getLayout(info.ver,info.ecc),data=result.data;
+    var cells=[
+      ["版本 / 纠错","V"+info.ver+" / "+info.ecc],
+      ["网格",info.n+"×"+info.n+" 格"],
+      ["内容类型",result.kind],["还原文件名",result.filename],
+      ["原文件名",result.original||"无（按内容嗅探）"],
+      ["载荷",result.payload.length+" B"],["还原",data.length+" B"],
+      ["本级容量",info.capacity+" B"],["RS 纠正",info.corrected+" 字节"]
+    ];
+    if(info.mode==="doc") cells.push(
+      ["识别模式","文档模式"],["融合帧数",info.frames+" 帧"],
+      ["模糊可疑格",info.suspect+" 格"],["擦除推理",info.erasures+" 字节"]);
+    cells.push(["每块可纠",lay.error_budget+" 字节"],["定位命中",info.hits+" 点"],
+               ["模块尺度",info.unit.toFixed(2)+" px"]);
+    $("kv").innerHTML=cells.map(function(p){
+      return "<div><span>"+p[0]+"</span><b>"+p[1]+"</b></div>";}).join("");
+    if(result.note) $("kv").insertAdjacentHTML("beforeend",
+      "<div style=\"grid-column:1/-1;color:#8a5a00;background:#fff7e8\"><span>后缀推算</span><b style=\"font-size:12px\">"
+      +result.note+"</b></div>");
+    var t=asText(data);
+    if(t!==null&&result.kind!=="binary") $("out").value=t;
+    else $("out").value="（"+result.kind+" 内容 "+data.length+" B，请点「下载还原文件」写出）";
+    $("btnSave").disabled=false;$("btnCopy").disabled=false;
+    buildPreview();showClean();
+    var extra=info.mode==="doc"?` · 文档模式 ${info.frames} 帧 / 推理 ${info.erasures} 字节`: "";
+    setStatus("✅ 识别成功：V"+info.ver+"/"+info.ecc+" · 类型 "+result.kind+" · "
+      +"还原 "+data.length+" B（"+result.filename+"）· RS 纠正 "+info.corrected+" 字节"+extra,"ok",100);
+  }
+  function showClean(){
+    if(!cleanImg){$("cleanBox").style.display="none";return;}
+    var c=$("cleanCv");c.width=cleanImg.width;c.height=cleanImg.height;
+    var d=c.getContext("2d").createImageData(cleanImg.width,cleanImg.height);
+    d.data.set(cleanImg.data);c.getContext("2d").putImageData(d,0,0);
+    $("cleanTitle").textContent="✨ 修整后码图（精准截取 + 去模糊 + 光照归一 + 8 色推理）";
+    $("cleanNote").textContent="琥珀色格 = 模糊处，已标为擦除由 Reed-Solomon 推理补回；"
+      +"定位符/格式条/对齐符按码制模板做结构推算";
+    $("cleanBox").style.display="block";
+  }
+  function buildPreview(){
+    var box=$("previewBox"),body=$("previewBody"),title=$("previewTitle"),k=result.kind;
+    body.innerHTML="";box.style.display="none";
+    if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
+    var blob=new Blob([result.data],{type:mimeFor(result.filename)});
+    objectUrl=URL.createObjectURL(blob);
+    if(k==="image"){
+      title.textContent="🖼 图片预览（"+result.filename+"）";
+      var im=document.createElement("img");im.src=objectUrl;im.alt=result.filename;
+      im.onload=function(){URL.revokeObjectURL(objectUrl);objectUrl=null;};
+      body.appendChild(im);box.style.display="block";
+    }else if(k==="html"){
+      title.textContent="🌐 HTML 预览（沙箱渲染，已禁用脚本与外链）";
+      var f=document.createElement("iframe");
+      f.setAttribute("sandbox","");f.setAttribute("srcdoc",asText(result.data)||"");
+      body.appendChild(f);box.style.display="block";
+    }else if(k==="pdf"){
+      title.textContent="📄 PDF 预览";
+      var em=document.createElement("embed");em.src=objectUrl;em.type="application/pdf";
+      body.appendChild(em);box.style.display="block";
+    }else if(k==="url"){
+      title.textContent="🔗 网址（点击在新标签页打开）";
+      var a=document.createElement("a"),u=(asText(result.data)||"").trim();
+      a.href=u;a.target="_blank";a.rel="noopener noreferrer";a.textContent=u;
+      body.appendChild(a);box.style.display="block";
+    }else if(k==="json"){
+      title.textContent="🧾 JSON 预览";
+      try{
+        var pre=document.createElement("pre");
+        pre.textContent=JSON.stringify(JSON.parse(asText(result.data)),null,2);
+        body.appendChild(pre);box.style.display="block";
+      }catch(e){}
+    }
   }
   function run(){
     if(!imgData) return;
     $("btnRun").disabled=true;
     setStatus("识别中：定位 → 透视矫正 → 三通道电平标定 → RS 纠错 …","",30);
     setTimeout(function(){
-      try{
-        var r=core.recognize(imgData); payload=r.payload; var info=r.info;
-        var lay=core.getLayout(info.ver,info.ecc);
-        $("kv").innerHTML=[
-          ["版本 / 纠错","V"+info.ver+" / "+info.ecc],
-          ["网格",info.n+"×"+info.n+" 格"],
-          ["载荷",payload.length+" B"],
-          ["本级容量",info.capacity+" B"],
-          ["RS 纠正",info.corrected+" 字节"],
-          ["每块可纠",lay.error_budget+" 字节"],
-          ["定位命中",info.hits+" 点"],
-          ["模块尺度",info.unit.toFixed(2)+" px"]
-        ].map(function(p){return "<div><span>"+p[0]+"</span><b>"+p[1]+"</b></div>";}).join("");
-        try{ $("out").value=new TextDecoder("utf-8",{fatal:true}).decode(payload); }
-        catch(e){ $("out").value="（二进制内容 "+payload.length+" B，请点「下载还原文件」写出）"; }
-        $("btnSave").disabled=false;$("btnCopy").disabled=false;
-        setStatus("✅ 识别成功：V"+info.ver+"/"+info.ecc+" · 载荷 "+payload.length+" B · RS 纠正 "+info.corrected+" 字节","ok",100);
-      }catch(e){
-        setStatus("识别失败："+e.message,"err",0);
-      }
+      try{ decodeWith({}); }
+      catch(e){ setStatus("识别失败："+e.message,"err",0); }
       $("btnRun").disabled=false;
     },40);
   }
+  /** 单张图片也走修整+推理：软判决擦除、局部光照修整、反锐化掩膜。 */
+  function runEnhance(){
+    if(!imgData) return;
+    $("btnEnhance").disabled=true;
+    setStatus("🔧 修整中：精准截取 → 去模糊 → 光照归一 → 模糊格擦除推理 …","",35);
+    setTimeout(function(){
+      try{ decodeWith({soft:true}); }
+      catch(e){
+        try{ decodeWith({}); setStatus("⚠ 修整推理未完全收敛，已用标准模式识别成功","ok",100); }
+        catch(e2){ setStatus("识别失败："+e.message+"（建议点「🔧 修整并推理」重试或靠近重拍）","err",0); }
+      }
+      $("btnEnhance").disabled=false;
+    },40);
+  }
   function save(){
-    if(!payload) return;
-    var blob=new Blob([payload],{type:"application/octet-stream"});
+    if(!result) return;
+    var blob=new Blob([result.data],{type:mimeFor(result.filename)});
     var a=document.createElement("a");a.href=URL.createObjectURL(blob);
-    a.download="cc3d_还原_"+payload.length+"B.bin";a.click();
-    setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+    a.download="还原_"+result.filename;a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);},2000);
+    setStatus("已下载：还原_"+result.filename+"（后缀保留）","ok",100);
   }
   function copy(){
-    if(!payload) return;
+    if(!result) return;
     navigator.clipboard.writeText($("out").value).then(
       function(){setStatus("已复制内容到剪贴板","ok",100);},
       function(){setStatus("复制失败，请手动选中文本框内容","err",100);});
   }
-  // 示例
+
+  // ---------- 文档模式：取景框 / 质量评估 / 多帧融合 ----------
+  function drawDocQuad(quad,locked,imgW,imgH){
+    var v=$("video"),cw=v.clientWidth||360,ch=v.clientHeight||360;
+    if(ov.width!==cw||ov.height!==ch){ov.width=cw;ov.height=ch;}
+    octx.clearRect(0,0,cw,ch);
+    if(!quad||quad.length!==4) return;
+    var sx=cw/(imgW||v.videoWidth||1),sy=ch/(imgH||v.videoHeight||1),
+        p=quad.map(function(q){return [q[0]*sx,q[1]*sy];});
+    // 外部半透明压暗，像文档模式的取景遮罩
+    octx.save();octx.fillStyle="rgba(10,20,40,.28)";
+    octx.beginPath();octx.rect(0,0,cw,ch);
+    octx.moveTo(p[0][0],p[0][1]);octx.lineTo(p[1][0],p[1][1]);
+    octx.lineTo(p[3][0],p[3][1]);octx.lineTo(p[2][0],p[2][1]);octx.closePath();
+    octx.fill("evenodd");octx.restore();
+    octx.strokeStyle=locked?"#38e08a":"#ffd166";octx.lineWidth=2.5;
+    octx.beginPath();octx.moveTo(p[0][0],p[0][1]);octx.lineTo(p[1][0],p[1][1]);
+    octx.lineTo(p[3][0],p[3][1]);octx.lineTo(p[2][0],p[2][1]);octx.closePath();octx.stroke();
+    octx.fillStyle=locked?"#38e08a":"#ffd166";
+    for(var i=0;i<4;i++){octx.beginPath();octx.arc(p[i][0],p[i][1],5,0,Math.PI*2);octx.fill();}
+  }
+  function quadShift(a,b){
+    if(!a||!b||a.length!==4||b.length!==4) return 1e9;
+    var s=0,i;for(i=0;i<4;i++) s+=Math.hypot(a[i][0]-b[i][0],a[i][1]-b[i][1]);
+    return s/4;
+  }
+  /** 锐度：中心区域灰度梯度均值，用于「画面偏模糊」提示。 */
+  function sharpness(d){
+    var w=d.width,h=d.height,a=d.data,x0=Math.floor(w*0.2),x1=Math.floor(w*0.8),
+        y0=Math.floor(h*0.2),y1=Math.floor(h*0.8),s=0,n=0,x,y,i,g;
+    for(y=y0;y<y1;y+=2) for(x=x0;x<x1;x+=2){
+      i=(y*w+x)*4;g=(a[i]+a[i+1]+a[i+2])/3;
+      var j=(y*w+x+2)*4,k=((y+2)*w+x)*4;
+      s+=Math.abs(g-(a[j]+a[j+1]+a[j+2])/3)+Math.abs(g-(a[k]+a[k+1]+a[k+2])/3);
+      n+=2;
+    }
+    return n?s/n:0;
+  }
+  function stopCam(){
+    pauseCamLoop();
+    if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
+    $("cam").style.display="none";$("btnShot").disabled=true;
+    $("btnCam").textContent="📷 摄像头文档模式";
+  }
+  function pauseCamLoop(){
+    camRunning=false;
+    if(camTimer){clearTimeout(camTimer);camTimer=null;}
+  }
+  function grabFrame(){
+    var v=$("video");
+    if(v.readyState<2||!v.videoWidth||!v.videoHeight) return null;
+    var c=document.createElement("canvas");
+    c.width=v.videoWidth;c.height=v.videoHeight;
+    c.getContext("2d").drawImage(v,0,0);
+    return c.getContext("2d").getImageData(0,0,c.width,c.height);
+  }
+  function camLoop(){
+    if(!camRunning) return;
+    camTries++;
+    var d=grabFrame(), advice=[];
+    if(d){
+      frameBuf.push(d);if(frameBuf.length>5) frameBuf.shift();
+      var doc=null,q=null,locked=false;
+      try{
+        doc=core.docQuad(d);
+        q=doc.quad||doc.approx;locked=!!doc.quad;
+        if(!locked) advice.push("格式条未锁定，保持画面稳定");
+      }catch(e){ advice.push("尚未找到文档边界，请让三维码占满画面"); }
+      var shift=quadShift(q,lastQuad);lastQuad=q?JSON.parse(JSON.stringify(q)):null;
+      drawDocQuad(q,locked,d.width,d.height);
+      var sh=sharpness(d);
+      if(sh<9) advice.push("画面偏模糊，稳住手机或靠近一点");
+      if(shift>6) advice.push("检测到抖动，正在多帧对齐");
+      // 已锁定 + 稳定 + 攒够帧 → 融合推理
+      if(locked&&shift<=8&&frameBuf.length>=3){
+        try{
+          if(decodeWith({frames:frameBuf.slice(),soft:true})){
+            showImage($("video"));
+            pauseCamLoop();
+            setStatus("✅ 摄像头实时识别成功（第 "+camTries+" 帧 · "+result.info.frames
+              +" 帧融合 · 推理 "+result.info.erasures+" 字节）："+result.filename
+              +"；可点「📸 拍下并修整」继续识别下一张，或「⏹ 关闭摄像头」","ok",100);
+            return;
+          }
+        }catch(e){ advice.push("融合推理未收敛，继续采样"); }
+      }
+      var tail=advice.length?"（"+advice.slice(0,2).join("；")+"）":"（已锁定文档边界，正在多帧推算）";
+      setStatus("📷 文档模式 · 第 "+camTries+"/40 帧 · 锐度 "+sh.toFixed(1)
+        +" · 位移 "+shift.toFixed(1)+" · "+frameBuf.length+" 帧缓存 "+tail,"",
+        Math.min(90,10+camTries*2));
+    }
+    if(camTries>=40){
+      setStatus("实时识别已暂停（40 帧未命中）。请让三维码占满画面、保持颜色不失真、"
+        +"避免反光与抖动；也可点「📸 拍下并修整」手动重试","err",10);
+      $("btnShot").disabled=false;return;
+    }
+    camTimer=setTimeout(camLoop,380);
+  }
+  function startCam(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      setStatus("当前环境不支持摄像头（file:// 下常被禁用）；请在该文件夹执行 python -m http.server 8000 后访问 http://localhost:8000/cc3d_web.html","err");
+      return;
+    }
+    navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1920}},audio:false
+    }).then(function(s){
+      stream=s;var v=$("video");v.srcObject=s;$("cam").style.display="block";
+      $("btnCam").textContent="⏹ 关闭摄像头";$("btnShot").disabled=false;
+      frameBuf=[];lastQuad=null;
+      var ready=function(){
+        if(!stream) return;
+        if(v.readyState>=2&&v.videoWidth>0){
+          camTries=0;camRunning=true;
+          setStatus("摄像头已就绪（"+v.videoWidth+"×"+v.videoHeight+"），文档模式正在精准截取…","",10);
+          camTimer=setTimeout(camLoop,350);
+        }else setTimeout(ready,120);
+      };
+      v.onloadedmetadata=ready;ready();
+    }).catch(function(e){
+      setStatus("摄像头开启失败："+e.message+"（需 https / localhost 与浏览器授权；PC 无后置摄像头时会降级为前置）","err");
+    });
+  }
+  function shotOnce(){
+    var d=grabFrame();
+    if(!d){setStatus("摄像头画面尚未就绪，请稍候","err");return;}
+    showImage($("video"));imgData=d;
+    var frames=frameBuf.slice(-4);frames.push(d);
+    setStatus("📸 已拍下，正在 "+frames.length+" 帧修整并推理…","",35);
+    setTimeout(function(){
+      try{ decodeWith({frames:frames,soft:true}); }
+      catch(e){
+        try{ decodeWith({soft:true}); }
+        catch(e2){ setStatus("识别失败："+e.message+"（请让三维码占满画面、避免反光与抖动再拍一次）","err",0); }
+      }
+    },40);
+  }
+
+  // ---------- 事件绑定 ----------
   $("btnSample").onclick=function(){
     var im=new Image();
-    im.onload=function(){loadFromImage(im,"内置示例 V3/M"); setTimeout(run,60);};
+    im.onload=function(){ if(loadFromImage(im,"内置示例 V3/M")) setTimeout(run,60); };
     im.src="data:image/png;base64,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";
   };
-  // 文件 / 拖放 / 粘贴
+  $("btnUrl").onclick=function(){
+    var u=$("urlInput").value.trim();
+    if(!u){setStatus("请先粘贴图片网址","err");return;}
+    if(!/^https?:\/\//i.test(u)){setStatus("只支持 http:// / https:// 开头的图片网址","err");return;}
+    setStatus("正在从网址载入图片…","",10);
+    var im=new Image();im.crossOrigin="anonymous";
+    im.onload=function(){ if(loadFromImage(im,u)) setTimeout(run,60); };
+    im.onerror=function(){setStatus("网址图片载入失败（404、防盗链或非图片）；请另存到本地后用「📂 选择图片」","err");};
+    im.src=u;
+  };
+  $("urlInput").addEventListener("keydown",function(e){if(e.key==="Enter")$("btnUrl").click();});
   $("btnPick").onclick=function(){$("file").click();};
   $("file").onchange=function(e){if(e.target.files[0])loadFile(e.target.files[0]);};
   $("drop").onclick=function(){$("file").click();};
@@ -742,28 +1437,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
       loadFile(items[i].getAsFile());break;
     }
   });
-  // 摄像头
-  $("btnCam").onclick=function(){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-      setStatus("当前环境不支持摄像头（file:// 下可能被禁用）；可用 python -m http.server 8000 后走 localhost","err");return;
-    }
-    navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}}).then(function(s){
-      stream=s;$("video").srcObject=s;$("cam").style.display="block";
-      $("btnShot").disabled=false;setStatus("摄像头已开启，对准三维码后点「拍下并识别」","",10);
-    }).catch(function(e){setStatus("摄像头开启失败："+e.message+"（需 https / localhost 与浏览器授权）","err");});
-  };
-  $("btnShot").onclick=function(){
-    var v=$("video"),c=document.createElement("canvas");
-    c.width=v.videoWidth;c.height=v.videoHeight;
-    c.getContext("2d").drawImage(v,0,0);
-    imgData=c.getContext("2d").getImageData(0,0,c.width,c.height);
-    showImage(c);$("btnRun").disabled=false;
-    if(stream)stream.getTracks().forEach(function(t){t.stop();});
-    $("cam").style.display="none";$("btnShot").disabled=true;
-    setStatus("已拍下，正在识别…","",20);setTimeout(run,60);
-  };
-  $("btnRun").onclick=run;$("btnSave").onclick=save;$("btnCopy").onclick=copy;
-  // 容量表
+  $("btnCam").onclick=function(){ if(camRunning||stream) stopCam(); else startCam(); };
+  $("btnShot").onclick=shotOnce;
+  $("btnRun").onclick=run;$("btnEnhance").onclick=runEnhance;
+  $("btnSave").onclick=save;$("btnCopy").onclick=copy;
+
+  // ---------- 容量表 ----------
   var lines=["VER   GRID              [L]              [M]              [Q]              [H]"];
   for(var v=1;v<=core.VERSIONS;v++){
     var row=("V"+v+"    "+core.gridSize(v)+"x"+core.gridSize(v)).padEnd(20);
