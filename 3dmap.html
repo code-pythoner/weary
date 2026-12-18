@@ -67,6 +67,56 @@
   #previewBox embed{width:100%;height:260px;border:1px solid var(--line);border-radius:6px}
   #previewBox a{color:var(--blue);word-break:break-all}
   .ptitle{font-size:13px;color:var(--blue);margin-bottom:8px;font-weight:600}
+  /* ---- 微信式扫码取景：四角黄括号 + 扫描线 + 识别黄点 ---- */
+  #scanFrame{position:absolute;left:50%;top:50%;width:74%;aspect-ratio:1;transform:translate(-50%,-50%);
+             pointer-events:none;display:none}
+  #scanFrame i{position:absolute;width:26px;height:26px;border:3px solid #ffd23f;border-radius:3px}
+  #scanFrame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+  #scanFrame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+  #scanFrame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+  #scanFrame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+  #scanLine{position:absolute;left:4%;right:4%;height:2px;top:6%;
+            background:linear-gradient(90deg,transparent,#ffd23f,transparent);
+            box-shadow:0 0 12px 3px rgba(255,210,63,.55);animation:scanmove 2.1s ease-in-out infinite}
+  @keyframes scanmove{0%,100%{top:6%}50%{top:94%}}
+  #focusDot{position:absolute;width:18px;height:18px;border-radius:50%;
+            background:#ffd23f;box-shadow:0 0 0 6px rgba(255,210,63,.28),0 0 18px 6px rgba(255,210,63,.6);
+            transform:translate(-50%,-50%);pointer-events:none;display:none;animation:pulse 1s ease-in-out infinite}
+  #focusDot.ok{background:#38e08a;box-shadow:0 0 0 8px rgba(56,224,138,.3),0 0 20px 8px rgba(56,224,138,.65);
+               animation:none}
+  @keyframes pulse{0%,100%{transform:translate(-50%,-50%) scale(1);opacity:.9}
+                   50%{transform:translate(-50%,-50%) scale(1.35);opacity:.65}}
+  #camHint{position:absolute;left:0;right:0;bottom:10px;text-align:center;color:#fff;font-size:12px;
+           text-shadow:0 1px 4px #000;pointer-events:none}
+  /* ---- 结果分流动作条 ---- */
+  #actionBar{margin-top:12px;display:none}
+  #jumpCard{border:1px solid #ffe08a;background:#fffaf0;border-radius:10px;padding:12px;display:none}
+  #jumpCard b{color:#9a6b00}
+  #jumpCard .u{word-break:break-all;color:var(--blue);font-size:13px;margin:6px 0 10px}
+  #jumpCard .btns{margin-top:0}
+  #modeBar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px;display:none}
+  #modeBar button{padding:5px 11px;font-size:12.5px}
+  #modeBar button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  #previewBox.mdview,#previewBox.txtview{max-height:420px}
+  .md{line-height:1.75;font-size:14px;color:var(--ink)}
+  .md h1,.md h2,.md h3,.md h4{margin:14px 0 8px;line-height:1.35}
+  .md h1{font-size:22px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .md h2{font-size:18px;border-bottom:1px solid var(--line);padding-bottom:5px}
+  .md h3{font-size:16px}.md h4{font-size:14px}
+  .md p{margin:8px 0}.md ul,.md ol{margin:8px 0;padding-left:24px}
+  .md blockquote{margin:10px 0;padding:6px 12px;border-left:4px solid #ffd23f;background:#fffaf0;color:#6b5a2a}
+  .md code{background:#eef2f8;border-radius:4px;padding:1px 5px;font:12.5px "Courier New",monospace}
+  .md pre{background:#1e2530;color:#e8eef7;padding:12px;border-radius:8px;overflow:auto;max-height:none}
+  .md pre code{background:none;color:inherit;padding:0}
+  .md table{border-collapse:collapse;margin:10px 0;max-width:100%}
+  .md th,.md td{border:1px solid var(--line);padding:6px 10px;text-align:left}
+  .md th{background:#f0f4fa}.md tr:nth-child(even) td{background:#fafbfe}
+  .md hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+  .md a{color:var(--blue)}
+  .md img{max-width:100%}
+  .txtpre{font:12.5px/1.7 "Courier New",monospace;white-space:pre-wrap;word-break:break-word;
+          background:#fbfcfe;border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;max-height:none}
+  .txtpre .ln{display:inline-block;width:3.2em;color:#a7b0bf;user-select:none;text-align:right;margin-right:12px}
 </style>
 </head>
 <body>
@@ -87,8 +137,8 @@
     <div class="btns">
       <button class="primary" id="btnPick">📂 选择图片</button>
       <button id="btnSample">🎁 载入内置示例</button>
-      <button id="btnCam">📷 摄像头文档模式</button>
-      <button id="btnShot" disabled>📸 拍下并修整</button>
+      <button id="btnCam">📷 摄像头扫码（自动拍摄）</button>
+      <button id="btnShot" disabled>📸 手动拍下并修整</button>
       <button class="primary" id="btnRun" disabled>🔍 开始识别</button>
       <button id="btnEnhance" disabled>🔧 修整并推理</button>
     </div>
@@ -97,7 +147,11 @@
       <button id="btnUrl">从网址载入</button>
     </div>
     <div id="cam"><video id="video" autoplay playsinline muted></video>
-      <canvas id="camOverlay" width="360" height="360"></canvas></div>
+      <canvas id="camOverlay" width="360" height="360"></canvas>
+      <div id="scanFrame"><i></i><i></i><i></i><i></i><div id="scanLine"></div></div>
+      <div id="focusDot"></div>
+      <div id="camHint">将三维码放入框内，识别到会自动拍摄处理</div>
+    </div>
     <div id="status">请先载入一张 CC3D 三维码图片</div>
     <div class="bar"><i id="bar"></i></div>
   </div>
@@ -116,8 +170,16 @@
         <button id="btnSave" disabled>💾 下载还原文件</button>
         <button id="btnCopy" disabled>📋 复制内容</button>
       </div>
+      <div id="actionBar">
+        <div id="jumpCard"><b>🔗 检测到网址，即将跳转</b>
+          <div class="u" id="jumpUrl"></div>
+          <div class="btns"><button class="primary" id="btnJumpNow">立即打开</button>
+            <button id="btnJumpCancel">取消（<span id="jumpSec">3</span>s）</button></div>
+        </div>
+      </div>
       <div id="cleanBox"><div class="ptitle" id="cleanTitle"></div><canvas id="cleanCv"></canvas>
         <p class="muted" id="cleanNote"></p></div>
+      <div id="modeBar"></div>
       <div id="previewBox"><div class="ptitle" id="previewTitle"></div><div id="previewBody"></div></div>
       <details>
         <summary>使用说明 / 分级容量表 / 与二维码对比</summary>
@@ -127,7 +189,8 @@
 连通域精修 → 单应透视矫正 → 格式条定版本 → 三通道电平标定 → 8 色分类 → 反交织 →
 GF(256) Reed-Solomon 纠错（BM + Chien + Forney）→ 头部校验。
 支持从本地图片、图片网址、拖放、Ctrl+V 截图粘贴、摄像头实时识别载入；还原出的
-图片 / HTML / PDF / 网址 / JSON 会在下方直接预览，HTML 用无脚本沙箱渲染。
+图片 / HTML / PDF / 网址 / JSON / Markdown / 文本会自动分流：网址倒计时跳转、文件按类型
+进入对应预览模式；HTML 提供「静态网页」与「运行 HTML 程序」（隔离沙箱，可跑脚本但无同源、禁外链）。
 Python 生成器读入文件时会在载荷前写入文件名头，因此下载还原文件会保留原后缀
 （如 还原_页面.html）；旧版纯载荷码图按 magic bytes 与文本特征自动嗅探后缀。
 图片网址需对方站点允许跨域读取（CORS），否则请另存为本地文件或截图粘贴。
@@ -141,6 +204,13 @@ Python 生成器读入文件时会在载荷前写入文件名头，因此下载�
 2e + s <= nsym 的擦除解码（Forney 伴随式 + BM + Chien + Forney）——比盲纠错
 (2e <= nsym) 多一倍能力；擦除预算按 85% 分配，超预算的格退回硬判决由 RS 纠错。
 定位符/格式条/对齐符按码制模板做结构推算。单张模糊照片也可点「🔧 修整并推理」。
+【微信式扫码】取景区为黄色四角括号 + 上下扫描线；一旦由格式条锁定三维码，
+就在码中心显示一个**黄色对焦点**（微信扫码的识别反馈），自动进入「自动拍摄处理」——
+连续抓 3–5 帧做多帧融合与修整推理，成功后黄点转绿，全程不必按快门；
+手动「📸 拍下并修整」仅作兜底。结果自动分流：网址显示倒计时跳转卡片（3s 自动打开新标签页，
+可「立即打开」或「取消」，被弹窗拦截时会提示手动点开），其余自动进入预览模式：
+HTML 静态网页 / 运行 HTML 程序、Markdown 渲染 / 纯文本、txt 阅读 / 带行号原文、
+PDF 页面 / 文件信息、图片预览 / 文件信息、JSON 格式化 / 原始文本。
 摄像头需在安全上下文（https / localhost）下使用；file:// 若不可用，
 可在本文件夹执行 python -m http.server 8000 后访问 http://localhost:8000/cc3d_web.html。</p>
       </details>
@@ -1007,7 +1077,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
   var $=function(id){return document.getElementById(id);};
   var core=CC3DWeb, imgData=null, result=null, cleanImg=null, stream=null,
       camTimer=null, camTries=0, camRunning=false, objectUrl=null,
-      frameBuf=[], lastQuad=null, lastDocAt=0;
+      frameBuf=[], lastQuad=null, lastDocAt=0,
+      jumpTimer=null, jumpLeft=0, curMode=null, autoShot=false;
   var cv=$("cv"), ctx=cv.getContext("2d");
   var ov=$("camOverlay"), octx=ov.getContext("2d");
 
@@ -1113,10 +1184,14 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     $("dim").textContent="原图 "+w+"×"+h+" px · 预览缩放显示（识别使用原始像素）";
   }
   function resetResult(){
-    result=null;cleanImg=null;
+    result=null;cleanImg=null;curMode=null;autoShot=false;
+    if(jumpTimer){clearInterval(jumpTimer);jumpTimer=null;}
+    $("actionBar").style.display="none";$("jumpCard").style.display="none";
+    $("modeBar").style.display="none";$("modeBar").innerHTML="";
     $("kv").innerHTML="";$("out").value="";
     $("btnSave").disabled=true;$("btnCopy").disabled=true;
-    $("previewBox").style.display="none";$("previewBody").innerHTML="";
+    $("previewBox").style.display="none";$("previewBox").className="";
+    $("previewBody").innerHTML="";
     $("cleanBox").style.display="none";
     if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
   }
@@ -1147,14 +1222,15 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     im.src=url;
   }
 
-  // ---------- 识别 / 结果 / 修整预览 ----------
+  // ---------- 识别 / 结果 / 自动分流 ----------
   function decodeWith(opts){
     var r=core.recognize(opts.frames?opts.frames[0]:imgData,opts);
     var un=unpackPayload(r.payload),sk=sniff(un.name,un.data);
     result={payload:r.payload,info:r.info,name:un.name,data:un.data,
             filename:sk.name,kind:sk.kind,note:sk.note||"",original:sk.original};
     cleanImg=r.clean||null;
-    showResult();return true;
+    autoShot=!!(opts&&opts.frames&&opts.frames.length>1);
+    showResult();autoAction();return true;
   }
   function showResult(){
     var info=result.info,lay=core.getLayout(info.ver,info.ecc),data=result.data;
@@ -1169,6 +1245,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     if(info.mode==="doc") cells.push(
       ["识别模式","文档模式"],["融合帧数",info.frames+" 帧"],
       ["模糊可疑格",info.suspect+" 格"],["擦除推理",info.erasures+" 字节"]);
+    if(autoShot) cells.push(["拍摄方式","自动拍摄"]);
     cells.push(["每块可纠",lay.error_budget+" 字节"],["定位命中",info.hits+" 点"],
                ["模块尺度",info.unit.toFixed(2)+" px"]);
     $("kv").innerHTML=cells.map(function(p){
@@ -1180,10 +1257,30 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     if(t!==null&&result.kind!=="binary") $("out").value=t;
     else $("out").value="（"+result.kind+" 内容 "+data.length+" B，请点「下载还原文件」写出）";
     $("btnSave").disabled=false;$("btnCopy").disabled=false;
-    buildPreview();showClean();
+    setupModes();showClean();
     var extra=info.mode==="doc"?` · 文档模式 ${info.frames} 帧 / 推理 ${info.erasures} 字节`: "";
     setStatus("✅ 识别成功：V"+info.ver+"/"+info.ecc+" · 类型 "+result.kind+" · "
       +"还原 "+data.length+" B（"+result.filename+"）· RS 纠正 "+info.corrected+" 字节"+extra,"ok",100);
+  }
+  /** 结果自动分流：网址倒计时跳转，其余直接开对应预览模式。 */
+  function autoAction(){
+    if(jumpTimer){clearInterval(jumpTimer);jumpTimer=null;}
+    $("jumpCard").style.display="none";$("actionBar").style.display="none";
+    if(result.kind!=="url") return;
+    var u=(asText(result.data)||"").trim();
+    if(!/^https?:\/\//i.test(u)) return;       // 只跳真实 http(s) 网址
+    $("jumpUrl").textContent=u;
+    $("jumpCard").style.display="block";$("actionBar").style.display="block";
+    jumpLeft=3;$("jumpSec").textContent="3";
+    jumpTimer=setInterval(function(){
+      jumpLeft--;$("jumpSec").textContent=Math.max(0,jumpLeft);
+      if(jumpLeft<=0){
+        clearInterval(jumpTimer);jumpTimer=null;
+        var w=window.open(u,"_blank","noopener,noreferrer");
+        if(w) setStatus("🔗 已自动打开网址："+u,"ok",100);
+        else $("jumpUrl").textContent="浏览器拦截了自动跳转，请点「立即打开」：" + u;
+      }
+    },1000);
   }
   function showClean(){
     if(!cleanImg){$("cleanBox").style.display="none";return;}
@@ -1195,39 +1292,202 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
       +"定位符/格式条/对齐符按码制模板做结构推算";
     $("cleanBox").style.display="block";
   }
+
+  // ---------- 预览模式（HTML 程序 / md / txt / pdf / 图片 / JSON）----------
+  function modeList(){
+    var k=result.kind,ext=(result.filename.lastIndexOf(".")>=0)
+      ?result.filename.slice(result.filename.lastIndexOf(".")).toLowerCase():"";
+    if(k==="html") return [["static","🌐 静态网页"],["run","▶ 运行 HTML 程序"]];
+    if(k==="pdf") return [["page","📄 PDF 页面"],["info","ℹ 文件信息"]];
+    if(k==="image") return [["view","🖼 图片预览"],["info","ℹ 文件信息"]];
+    if(k==="url") return [["link","🔗 网址"],["info","ℹ 文件信息"]];
+    if(k==="json") return [["pretty","🧾 格式化"],["source","📄 原始文本"]];
+    if(k==="text"&&ext===".md") return [["render","📖 Markdown 渲染"],["source","📄 纯文本"]];
+    if(k==="text") return [["read","📖 阅读模式"],["source","📄 带行号原文"]];
+    return [["info","ℹ 文件信息"]];
+  }
+  function setupModes(){
+    var list=modeList(),bar=$("modeBar");
+    bar.innerHTML="";bar.style.display=list.length>1?"flex":"none";
+    curMode=list[0][0];
+    list.forEach(function(m){
+      var b=document.createElement("button");b.textContent=m[1];b.dataset.mode=m[0];
+      if(m[0]===curMode)b.className="on";
+      b.onclick=function(){
+        curMode=m[0];
+        Array.prototype.forEach.call(bar.children,function(x){
+          x.className=(x.dataset.mode===curMode)?"on":"";});
+        buildPreview();
+      };
+      bar.appendChild(b);
+    });
+    buildPreview();
+  }
+  function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")
+                         .replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+  /** 轻量 Markdown 渲染（纯前端零依赖）：标题/列表/引用/代码/表格/链接/图片/粗斜体。 */
+  function markdown(src){
+    var lines=src.replace(/\r\n?/g,"\n").split("\n"),out=[],i=0,inCode=false,code=[],
+        listType=null,table=[];
+    function inline(s){
+      s=esc(s);
+      s=s.replace(/`([^`]+)`/g,"<code>$1</code>");
+      s=s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,'<img alt="$1" src="$2">');
+      s=s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      s=s.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
+      s=s.replace(/(^|[^*])\*([^*]+)\*/g,"$1<em>$2</em>");
+      s=s.replace(/~~([^~]+)~~/g,"<del>$1</del>");
+      return s;
+    }
+    function flushList(){if(listType){out.push("</"+listType+">");listType=null;}}
+    function flushTable(){
+      if(!table.length)return;
+      var head=table[0],rows=table.slice(2);
+      var h="<table><thead><tr>"+head.map(function(c){return "<th>"+inline(c)+"</th>";}).join("")+"</tr></thead>";
+      if(rows.length) h+="<tbody>"+rows.map(function(r){
+        return "<tr>"+r.map(function(c){return "<td>"+inline(c)+"</td>";}).join("")+"</tr>";}).join("")+"</tbody>";
+      out.push(h+"</table>");table=[];
+    }
+    function cells(l){return l.replace(/^\s*\|/,"").replace(/\|\s*$/,"").split("|").map(function(x){return x.trim();});}
+    for(;i<lines.length;i++){
+      var L=lines[i];
+      if(/^```/.test(L)){
+        if(inCode){out.push("<pre><code>"+esc(code.join("\n"))+"</code></pre>");code=[];inCode=false;}
+        else{flushList();flushTable();inCode=true;}
+        continue;
+      }
+      if(inCode){code.push(L);continue;}
+      if(/^\s*\|.*\|\s*$/.test(L)){flushList();table.push(cells(L));continue;}
+      flushTable();
+      if(/^\s*$/.test(L)){flushList();continue;}
+      var m,h;
+      if((m=L.match(/^(#{1,6})\s+(.*)$/))){flushList();
+        h=m[1].length;out.push("<h"+h+">"+inline(m[2])+"</h"+h+">");continue;}
+      if(/^\s*(---+|\*\*\*+|___+)\s*$/.test(L)){flushList();out.push("<hr>");continue;}
+      if((m=L.match(/^\s*>\s?(.*)$/))){flushList();out.push("<blockquote>"+inline(m[1])+"</blockquote>");continue;}
+      if((m=L.match(/^\s*[-*+]\s+(.*)$/))){
+        if(listType!=="ul"){flushList();out.push("<ul>");listType="ul";}
+        out.push("<li>"+inline(m[1])+"</li>");continue;}
+      if((m=L.match(/^\s*\d+[.)]\s+(.*)$/))){
+        if(listType!=="ol"){flushList();out.push("<ol>");listType="ol";}
+        out.push("<li>"+inline(m[1])+"</li>");continue;}
+      flushList();out.push("<p>"+inline(L)+"</p>");
+    }
+    flushList();flushTable();
+    if(inCode&&code.length)out.push("<pre><code>"+esc(code.join("\n"))+"</code></pre>");
+    return out.join("\n");
+  }
+  function numberedText(s){
+    return s.replace(/\r\n?/g,"\n").split("\n").map(function(l,i){
+      return '<span class="ln">'+(i+1)+"</span>"+esc(l);}).join("\n");
+  }
+  function infoTable(){
+    var f=result.filename,u=result.original||"（无文件头）",k=result.kind,
+        n=result.data.length,sha="";
+    try{
+      var buf=result.data;sha=Array.from(buf.slice(0,Math.min(8,buf.length)))
+        .map(function(x){return x.toString(16).padStart(2,"0");}).join(" ");
+    }catch(e){}
+    return '<table class="md"><tr><th>还原文件名</th><td>'+esc(f)+"</td></tr>"
+      +"<tr><th>原文件名</th><td>"+esc(u)+"</td></tr>"
+      +"<tr><th>内容类型</th><td>"+esc(k)+"</td></tr>"
+      +"<tr><th>大小</th><td>"+n+" B</td></tr>"
+      +"<tr><th>起始字节</th><td><code>"+sha+"</code></td></tr></table>"
+      +'<p class="muted">二进制 / 未知类型可点「💾 下载还原文件」保存后打开。</p>';
+  }
   function buildPreview(){
-    var box=$("previewBox"),body=$("previewBody"),title=$("previewTitle"),k=result.kind;
-    body.innerHTML="";box.style.display="none";
+    var box=$("previewBox"),body=$("previewBody"),title=$("previewTitle"),
+        k=result.kind,data=result.data,t=asText(data),m=curMode;
+    body.innerHTML="";box.style.display="none";box.className="";
     if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
-    var blob=new Blob([result.data],{type:mimeFor(result.filename)});
+    var blob=new Blob([data],{type:mimeFor(result.filename)});
     objectUrl=URL.createObjectURL(blob);
+    function show(cls){box.className=cls||"";box.style.display="block";}
     if(k==="image"){
+      if(m==="info"){
+        title.textContent="ℹ 图片文件信息（"+result.filename+"）";
+        body.innerHTML=infoTable();show("mdview");return;
+      }
       title.textContent="🖼 图片预览（"+result.filename+"）";
       var im=document.createElement("img");im.src=objectUrl;im.alt=result.filename;
       im.onload=function(){URL.revokeObjectURL(objectUrl);objectUrl=null;};
-      body.appendChild(im);box.style.display="block";
-    }else if(k==="html"){
-      title.textContent="🌐 HTML 预览（沙箱渲染，已禁用脚本与外链）";
-      var f=document.createElement("iframe");
-      f.setAttribute("sandbox","");f.setAttribute("srcdoc",asText(result.data)||"");
-      body.appendChild(f);box.style.display="block";
-    }else if(k==="pdf"){
-      title.textContent="📄 PDF 预览";
-      var em=document.createElement("embed");em.src=objectUrl;em.type="application/pdf";
-      body.appendChild(em);box.style.display="block";
-    }else if(k==="url"){
-      title.textContent="🔗 网址（点击在新标签页打开）";
-      var a=document.createElement("a"),u=(asText(result.data)||"").trim();
-      a.href=u;a.target="_blank";a.rel="noopener noreferrer";a.textContent=u;
-      body.appendChild(a);box.style.display="block";
-    }else if(k==="json"){
-      title.textContent="🧾 JSON 预览";
-      try{
-        var pre=document.createElement("pre");
-        pre.textContent=JSON.stringify(JSON.parse(asText(result.data)),null,2);
-        body.appendChild(pre);box.style.display="block";
-      }catch(e){}
+      body.appendChild(im);show();return;
     }
+    if(k==="html"){
+      var f=document.createElement("iframe");
+      f.setAttribute("srcdoc",t||"");
+      if(m==="run"){
+        // allow-scripts 但不给 allow-same-origin：脚本可跑（HTML 程序），
+        // 却拿不到父页面 / cookie / 本地存储；csp 再挡住外部网络请求。
+        f.setAttribute("sandbox","allow-scripts");
+        f.setAttribute("csp","default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; "
+          +"style-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; "
+          +"base-uri 'none'");
+        title.textContent="▶ HTML 程序运行中（隔离沙箱 · 无同源 · 禁外链）";
+      }else{
+        f.setAttribute("sandbox","");
+        title.textContent="🌐 HTML 静态预览（无脚本 · 无外链）";
+      }
+      body.appendChild(f);show();return;
+    }
+    if(k==="pdf"){
+      if(m==="info"){
+        title.textContent="ℹ PDF 文件信息（"+result.filename+"）";
+        body.innerHTML=infoTable();show("mdview");return;
+      }
+      title.textContent="📄 PDF 页面预览（"+result.filename+"）";
+      var em=document.createElement("embed");em.src=objectUrl;em.type="application/pdf";
+      body.appendChild(em);show();return;
+    }
+    if(k==="url"){
+      var u=(t||"").trim();
+      if(m==="info"){
+        title.textContent="ℹ 网址信息";body.innerHTML=infoTable();show("mdview");return;
+      }
+      title.textContent="🔗 网址（点击在新标签页打开）";
+      var a=document.createElement("a");a.href=u;a.target="_blank";
+      a.rel="noopener noreferrer";a.textContent=u;
+      body.appendChild(a);show();return;
+    }
+    if(k==="json"){
+      if(m==="source"){
+        title.textContent="📄 JSON 原始文本（"+result.filename+"）";
+        var pre=document.createElement("pre");pre.className="txtpre";
+        pre.innerHTML=numberedText(t||"");body.appendChild(pre);show("txtview");return;
+      }
+      title.textContent="🧾 JSON 格式化预览";
+      try{
+        var p2=document.createElement("pre");
+        p2.textContent=JSON.stringify(JSON.parse(t),null,2);
+        body.appendChild(p2);show();
+      }catch(e){
+        var p3=document.createElement("pre");p3.className="txtpre";
+        p3.innerHTML=numberedText(t||"");body.appendChild(p3);show("txtview");
+      }
+      return;
+    }
+    if(k==="text"){
+      var ext=(result.filename.lastIndexOf(".")>=0)
+        ?result.filename.slice(result.filename.lastIndexOf(".")).toLowerCase():"";
+      if(m==="render"){
+        title.textContent="📖 Markdown 渲染预览（"+result.filename+"）";
+        var dv=document.createElement("div");dv.className="md";
+        dv.innerHTML=markdown(t||"");body.appendChild(dv);show("mdview");return;
+      }
+      if(m==="read"){
+        title.textContent="📖 阅读模式（"+result.filename+"）";
+        var rd=document.createElement("div");rd.className="md";
+        rd.innerHTML=(t||"").split(/\n{2,}/).map(function(p){
+          return "<p>"+esc(p).replace(/\n/g,"<br>")+"</p>";}).join("");
+        body.appendChild(rd);show("mdview");return;
+      }
+      title.textContent="📄 带行号原文（"+result.filename+(ext===".md"?" · Markdown 源码":"")+"）";
+      var pr=document.createElement("pre");pr.className="txtpre";
+      pr.innerHTML=numberedText(t||"");body.appendChild(pr);show("txtview");return;
+    }
+    // binary / 其他
+    title.textContent="ℹ 文件信息（"+result.filename+"）";
+    body.innerHTML=infoTable();show("mdview");
   }
   function run(){
     if(!imgData) return;
@@ -1268,6 +1528,31 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
       function(){setStatus("复制失败，请手动选中文本框内容","err",100);});
   }
 
+  // ---------- 微信式扫码取景：黄点 / 扫描线 / 自动拍摄 ----------
+  /** 在检测到的三维码中心显示黄点（微信扫码的对焦反馈）；ok=true 变绿表示已自动拍摄完成。 */
+  function showFocusDot(quad,imgW,imgH,ok){
+    var dot=$("focusDot"),sf=$("scanFrame"),hint=$("camHint"),v=$("video");
+    if(!quad||quad.length!==4){
+      dot.style.display="none";sf.style.display="block";
+      $("scanLine").style.display="block";
+      hint.textContent="将三维码放入框内，识别到会自动拍摄处理";
+      return;
+    }
+    var cw=v.clientWidth||360,ch=v.clientHeight||360,
+        sx=cw/(imgW||v.videoWidth||1),sy=ch/(imgH||v.videoHeight||1),
+        cx=0,cy=0,i;
+    for(i=0;i<4;i++){cx+=quad[i][0]*sx/4;cy+=quad[i][1]*sy/4;}
+    dot.style.left=cx+"px";dot.style.top=cy+"px";dot.style.display="block";
+    dot.className=ok?"ok":"";
+    sf.style.display=ok?"none":"block";
+    $("scanLine").style.display=ok?"none":"block";
+    hint.textContent=ok?"✅ 已自动拍摄并完成识别，可继续对准下一张"
+                       :"🟡 识别到三维码 · 自动拍摄处理中（黄点为对焦位置）";
+  }
+  function hideScanUI(){
+    $("focusDot").style.display="none";$("scanFrame").style.display="none";
+    $("camHint").textContent="";
+  }
   // ---------- 文档模式：取景框 / 质量评估 / 多帧融合 ----------
   function drawDocQuad(quad,locked,imgW,imgH){
     var v=$("video"),cw=v.clientWidth||360,ch=v.clientHeight||360;
@@ -1306,10 +1591,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     return n?s/n:0;
   }
   function stopCam(){
-    pauseCamLoop();
+    pauseCamLoop();hideScanUI();
     if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
     $("cam").style.display="none";$("btnShot").disabled=true;
-    $("btnCam").textContent="📷 摄像头文档模式";
+    $("btnCam").textContent="📷 摄像头扫码";
   }
   function pauseCamLoop(){
     camRunning=false;
@@ -1337,24 +1622,28 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
       }catch(e){ advice.push("尚未找到文档边界，请让三维码占满画面"); }
       var shift=quadShift(q,lastQuad);lastQuad=q?JSON.parse(JSON.stringify(q)):null;
       drawDocQuad(q,locked,d.width,d.height);
+      // 微信式黄点：一旦锁定三维码就出现，表示"已识别到，正在自动拍摄处理"
+      showFocusDot(locked?q:null,d.width,d.height,false);
       var sh=sharpness(d);
       if(sh<9) advice.push("画面偏模糊，稳住手机或靠近一点");
       if(shift>6) advice.push("检测到抖动，正在多帧对齐");
-      // 已锁定 + 稳定 + 攒够帧 → 融合推理
+      // 已锁定 + 稳定 + 攒够帧 → 自动拍摄（多帧融合 + 修整推理），无需手动按快门
       if(locked&&shift<=8&&frameBuf.length>=3){
         try{
           if(decodeWith({frames:frameBuf.slice(),soft:true})){
             showImage($("video"));
             pauseCamLoop();
-            setStatus("✅ 摄像头实时识别成功（第 "+camTries+" 帧 · "+result.info.frames
+            showFocusDot(q,d.width,d.height,true);       // 黄点转绿：自动拍摄完成
+            setStatus("✅ 实时识别成功 · 已自动拍摄（第 "+camTries+" 帧 · "+result.info.frames
               +" 帧融合 · 推理 "+result.info.erasures+" 字节）："+result.filename
-              +"；可点「📸 拍下并修整」继续识别下一张，或「⏹ 关闭摄像头」","ok",100);
+              +"；可继续对准下一张，或「⏹ 关闭摄像头」","ok",100);
             return;
           }
         }catch(e){ advice.push("融合推理未收敛，继续采样"); }
       }
-      var tail=advice.length?"（"+advice.slice(0,2).join("；")+"）":"（已锁定文档边界，正在多帧推算）";
-      setStatus("📷 文档模式 · 第 "+camTries+"/40 帧 · 锐度 "+sh.toFixed(1)
+      var tail=advice.length?"（"+advice.slice(0,2).join("；")+"）"
+        :(locked?"（🟡 已识别到三维码，正在自动拍摄处理）":"（扫描中，尚未发现三维码）");
+      setStatus("📷 扫码 · 第 "+camTries+"/40 帧 · 锐度 "+sh.toFixed(1)
         +" · 位移 "+shift.toFixed(1)+" · "+frameBuf.length+" 帧缓存 "+tail,"",
         Math.min(90,10+camTries*2));
     }
@@ -1375,12 +1664,15 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     }).then(function(s){
       stream=s;var v=$("video");v.srcObject=s;$("cam").style.display="block";
       $("btnCam").textContent="⏹ 关闭摄像头";$("btnShot").disabled=false;
+      $("scanFrame").style.display="block";$("scanLine").style.display="block";
+      $("focusDot").style.display="none";
+      $("camHint").textContent="将三维码放入框内，识别到会自动拍摄处理";
       frameBuf=[];lastQuad=null;
       var ready=function(){
         if(!stream) return;
         if(v.readyState>=2&&v.videoWidth>0){
           camTries=0;camRunning=true;
-          setStatus("摄像头已就绪（"+v.videoWidth+"×"+v.videoHeight+"），文档模式正在精准截取…","",10);
+          setStatus("摄像头已就绪（"+v.videoWidth+"×"+v.videoHeight+"），扫码中 · 识别到三维码将自动拍摄处理…","",10);
           camTimer=setTimeout(camLoop,350);
         }else setTimeout(ready,120);
       };
@@ -1396,9 +1688,15 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     var frames=frameBuf.slice(-4);frames.push(d);
     setStatus("📸 已拍下，正在 "+frames.length+" 帧修整并推理…","",35);
     setTimeout(function(){
-      try{ decodeWith({frames:frames,soft:true}); }
-      catch(e){
-        try{ decodeWith({soft:true}); }
+      try{
+        decodeWith({frames:frames,soft:true});
+        $("focusDot").style.display="none";$("scanFrame").style.display="none";
+        $("camHint").textContent="✅ 已手动拍摄并完成识别";
+      }catch(e){
+        try{
+          decodeWith({soft:true});
+          setStatus("✅ 手动拍摄识别成功："+result.filename,"ok",100);
+        }
         catch(e2){ setStatus("识别失败："+e.message+"（请让三维码占满画面、避免反光与抖动再拍一次）","err",0); }
       }
     },40);
@@ -1441,6 +1739,19 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
   $("btnShot").onclick=shotOnce;
   $("btnRun").onclick=run;$("btnEnhance").onclick=runEnhance;
   $("btnSave").onclick=save;$("btnCopy").onclick=copy;
+  // 网址跳转卡片：立即打开 / 取消倒计时
+  $("btnJumpNow").onclick=function(){
+    if(jumpTimer){clearInterval(jumpTimer);jumpTimer=null;}
+    var u=$("jumpUrl").textContent.replace(/^浏览器拦截了自动跳转，请点「立即打开」：/,"").trim();
+    if(/^https?:\/\//i.test(u)) window.open(u,"_blank","noopener,noreferrer");
+    $("jumpCard").style.display="none";
+    setStatus("🔗 已打开网址："+u,"ok",100);
+  };
+  $("btnJumpCancel").onclick=function(){
+    if(jumpTimer){clearInterval(jumpTimer);jumpTimer=null;}
+    $("jumpCard").style.display="none";
+    setStatus("已取消自动跳转，可在下方链接中手动打开","",100);
+  };
 
   // ---------- 容量表 ----------
   var lines=["VER   GRID              [L]              [M]              [Q]              [H]"];
