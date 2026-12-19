@@ -27,15 +27,20 @@
   button.primary{background:var(--blue);border-color:var(--blue);color:#fff}
   button.primary:hover{background:#0842a0;color:#fff}
   button:disabled{opacity:.5;cursor:default}
-  .cols{display:grid;grid-template-columns:360px 1fr;gap:16px}
-  @media(max-width:820px){.cols{grid-template-columns:1fr}}
+  /* minmax(0,1fr) 而非 1fr：避免右侧结果区被长文本/表格的 min-content 撑到上万像素 */
+  .cols{display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px}
+  .cols>.card{min-width:0;max-width:100%}
+  @media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
   .preview{background:#f0f2f6;border:1px solid var(--line);border-radius:8px;
            display:flex;align-items:center;justify-content:center;height:340px;overflow:hidden}
   .preview canvas,.preview img{max-width:100%;max-height:100%;image-rendering:auto}
-  .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:12px}
-  .kv div{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+  /* 固定两列：auto-fit 与 grid-column:1/-1 的说明行会互相撑宽形成正反馈 */
+  .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px;
+      max-width:100%;overflow-wrap:anywhere}
+  .kv div{background:#f7f9fc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;
+          min-width:0;word-break:break-word}
   .kv span{display:block;color:var(--sub);font-size:11.5px}
-  .kv b{font-size:15px;font-weight:600}
+  .kv b{font-size:15px;font-weight:600;overflow-wrap:anywhere}
   textarea{width:100%;height:180px;border:1px solid var(--line);border-radius:8px;
            padding:10px;font:13px/1.6 "Microsoft YaHei",monospace;resize:vertical;background:#fbfcfe}
   #status{margin-top:10px;padding:9px 12px;border-radius:8px;background:#eef4ff;
@@ -60,7 +65,8 @@
   .urlrow input{flex:1;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px}
   .urlrow input:focus{outline:2px solid #c7d9ff;border-color:var(--blue)}
   #previewBox{margin-top:12px;border:1px solid var(--line);border-radius:8px;background:#fbfcfe;
-              padding:10px;display:none;max-height:340px;overflow:auto}
+              padding:10px;display:none;max-height:340px;overflow:auto;
+              width:100%;box-sizing:border-box;min-width:0;overflow-wrap:anywhere;word-break:break-word}
   #previewBox img{max-width:100%;max-height:280px;border:1px solid var(--line);border-radius:6px;
                   background:repeating-conic-gradient(#eee 0% 25%,#fff 0% 50%) 50%/16px 16px}
   #previewBox iframe{width:100%;height:260px;border:1px solid var(--line);border-radius:6px;background:#fff}
@@ -97,8 +103,16 @@
   #modeBar{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 6px;display:none}
   #modeBar button{padding:5px 11px;font-size:12.5px}
   #modeBar button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  #baseBar{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:8px 0 2px;display:none}
+  #baseBar span{font-size:12.5px;color:var(--sub);margin-right:3px}
+  #baseBar button{padding:3px 9px;font-size:12px}
+  #baseBar button.on{background:#0f766e;border-color:#0f766e;color:#fff}
+  .hexdump{font:12px/1.65 "Courier New",monospace;white-space:pre;overflow:auto;
+           background:#1e2530;color:#dce6f2;padding:10px;border-radius:8px;max-height:340px}
+  .hexdump .off{color:#8fb7ff}.hexdump .b{color:#ffd88a}.hexdump .a{color:#a8e6a3}
   #previewBox.mdview,#previewBox.txtview{max-height:420px}
-  .md{line-height:1.75;font-size:14px;color:var(--ink)}
+  .md{line-height:1.75;font-size:14px;color:var(--ink);
+      min-width:0;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
   .md h1,.md h2,.md h3,.md h4{margin:14px 0 8px;line-height:1.35}
   .md h1{font-size:22px;border-bottom:1px solid var(--line);padding-bottom:6px}
   .md h2{font-size:18px;border-bottom:1px solid var(--line);padding-bottom:5px}
@@ -117,6 +131,27 @@
   .txtpre{font:12.5px/1.7 "Courier New",monospace;white-space:pre-wrap;word-break:break-word;
           background:#fbfcfe;border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;max-height:none}
   .txtpre .ln{display:inline-block;width:3.2em;color:#a7b0bf;user-select:none;text-align:right;margin-right:12px}
+  /* ---- 放大预览层 ---- */
+  .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+  .phead .ptitle{margin-bottom:0}
+  #btnZoom,#btnZoomNew{padding:4px 11px;font-size:12.5px;white-space:nowrap}
+  #previewBox audio{width:100%;margin-top:4px}
+  #previewBox video{width:100%;max-height:300px;background:#000;border-radius:6px}
+  #zoomLayer{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;
+             background:rgba(8,12,20,.93);padding:16px;backdrop-filter:blur(3px)}
+  #zoomBar{display:flex;justify-content:space-between;align-items:center;gap:12px;
+           color:#fff;font-size:14px;padding:0 4px 12px;flex-shrink:0}
+  #zoomBar span{font-weight:600;word-break:break-all}
+  #zoomBar button{padding:6px 12px;font-size:13px}
+  #zoomBody{flex:1;min-height:0;background:#fff;border-radius:10px;overflow:auto;padding:12px;
+            box-shadow:0 20px 60px rgba(0,0,0,.5)}
+  #zoomBody iframe,#zoomBody embed,#zoomBody video{width:100%;height:100%;border:0;background:#fff}
+  #zoomBody.media{display:flex;padding:0;overflow:hidden}
+  #zoomBody.media iframe,#zoomBody.media embed,#zoomBody.media video{flex:1;height:auto}
+  #zoomBody video{background:#000;object-fit:contain}
+  #zoomBody img{max-width:100%;max-height:100%;object-fit:contain;display:block;margin:auto}
+  #zoomBody audio{width:100%;margin:20px 0}
+  #zoomBody .md,#zoomBody .txtpre,#zoomBody table,#zoomBody pre{padding:8px;max-width:none}
 </style>
 </head>
 <body>
@@ -180,7 +215,11 @@
       <div id="cleanBox"><div class="ptitle" id="cleanTitle"></div><canvas id="cleanCv"></canvas>
         <p class="muted" id="cleanNote"></p></div>
       <div id="modeBar"></div>
-      <div id="previewBox"><div class="ptitle" id="previewTitle"></div><div id="previewBody"></div></div>
+      <div id="baseBar"></div>
+      <div id="previewBox"><div class="phead"><div class="ptitle" id="previewTitle"></div>
+        <div><button id="btnZoomNew" disabled>⤴ 新标签打开</button>
+          <button id="btnZoom" disabled>⛶ 放大</button></div></div>
+        <div id="previewBody"></div></div>
       <details>
         <summary>使用说明 / 分级容量表 / 与二维码对比</summary>
         <pre id="cap"></pre>
@@ -210,13 +249,34 @@ Python 生成器读入文件时会在载荷前写入文件名头，因此下载�
 手动「📸 拍下并修整」仅作兜底。结果自动分流：网址显示倒计时跳转卡片（3s 自动打开新标签页，
 可「立即打开」或「取消」，被弹窗拦截时会提示手动点开），其余自动进入预览模式：
 HTML 静态网页 / 运行 HTML 程序、Markdown 渲染 / 纯文本、txt 阅读 / 带行号原文、
-PDF 页面 / 文件信息、图片预览 / 文件信息、JSON 格式化 / 原始文本。
+PDF 页面 / 文件信息、图片预览 / 文件信息、音频播放 / 文件信息、视频播放 / 文件信息、
+JSON 格式化 / 原始文本。
+【放大与媒体预览】预览区右上角「⛶ 放大」把当前模式整屏显示（HTML 程序会重新执行，
+图片/PDF/音视频按原 MIME 铺满），Esc 或点背景关闭；「⤴ 新标签打开」用 blob URL 单独打开。
+支持 png/jpg/gif/webp/bmp/svg 图片直接看，mp3/wav/ogg/flac/m4a/aac 用 audio 播放，
+mp4/webm/mov/mkv/avi/ogv 用 video 播放；容器按 magic bytes 嗅探（ID3/帧同步、RIFF+WAVE、
+OggS、fLaC、EBML、ftyp），无后缀文件也能补出正确扩展名拿到正确 MIME。
+【自动压缩】生成器按文件类型挑最划算的压缩并写简写标注（00 原样 / zp deflate-zlib l9 /
+gz gzip l9）；已压缩容器与高熵媒体（png jpg mp3 mp4 …）原样存，收益 <3% 也退回原样。
+识别时用浏览器原生 DecompressionStream 自动解压，结果区显示「压缩标注」如
+[zp] deflate / zlib l9 · 省 55.1% · 9281 → 20667 B，下载的仍是解压后的原始文件。
+【进制】🔢 进制条支持 2 / 6 / 8 / 10 / 16 / 36 / 64；「🔢 进制字节」按所选进制显示偏移与
+每字节数值（右侧 ASCII 对照），文件信息里的大小与起始字节同步切换，默认 16 进制。
+【斜扫与及时推算】摄像头支持斜着、歪着拍：轮廓嵌套定位 + 粗尺度旋转搜索。
+取景帧走快速定位（约 100 ms），并由版本 → 格数 → 四角边长算出每格像素、所需有效边长与
+所需融合帧数，在自动拍摄前给出「粗估 V13 / 每格 1.50 px / 需 4 帧」等推算；
+特大三维码超出摄像头像素、十分模糊时会及时提示拉近 / 提高有效像素，不做无效硬解。
 摄像头需在安全上下文（https / localhost）下使用；file:// 若不可用，
 可在本文件夹执行 python -m http.server 8000 后访问 http://localhost:8000/cc3d_web.html。</p>
       </details>
     </div>
   </div>
 </div>
+
+<div id="zoomLayer"><div id="zoomBar"><span id="zoomTitle"></span>
+  <div><button id="zoomOpenNew">⤴ 新标签打开</button>
+    <button id="zoomClose">✕ 关闭 (Esc)</button></div></div>
+  <div id="zoomBody"></div></div>
 
 <!-- ============ 识别核心：不依赖 DOM，可被 Node 直接注入测试 ============ -->
 <script id="cc3d-core">
@@ -417,8 +477,10 @@ var CC3DWeb = (function () {
     var tri=new Int8Array(N),black=new Uint8Array(N),i,j;
     for(i=0;i<N;i++){ j=i*4;
       var r=d[j],g=d[j+1],b=d[j+2];
-      if(r<80&&g<80&&b<80){ tri[i]=1; black[i]=1; }
-      else if(r>175&&g>175&&b>175){ tri[i]=0; }
+      // 放宽到 105/150：模糊 / 透视插值后的黑白边界仍可三值化；
+      // 彩色数据格必有两通道差异大，不会误判成黑白，定位平面依旧干净。
+      if(r<105&&g<105&&b<105){ tri[i]=1; black[i]=1; }
+      else if(r>150&&g>150&&b>150){ tri[i]=0; }
       else tri[i]=-1;
     }
     return {w:w,h:h,tri:tri,black:black};
@@ -446,7 +508,9 @@ var CC3DWeb = (function () {
     if(!a.length) return 0; var b=a.slice().sort(function(x,y){return x-y;}),m=b.length>>1;
     return (b.length%2)?b[m]:(b[m-1]+b[m])/2;
   }
-  function finderHits(T){
+  function finderHits(T,tol,minUnit){
+    tol=tol||0.5;                      // 倾斜/透视视图放宽比例容差
+    minUnit=minUnit||2;                // 及时推算时放宽到亚像素级回字
     var rows=[],cols=[],units=[],expect=[1,1,3,1,1],w=T.w,h=T.h,tri=T.tri;
     function scan(rs,vertical,fixed,out){
       var k,seg,j,lens,unit,center,ok;
@@ -455,8 +519,8 @@ var CC3DWeb = (function () {
         if(!(seg[0][0]===1&&seg[1][0]===0&&seg[2][0]===1&&seg[3][0]===0&&seg[4][0]===1)) continue;
         lens=[]; for(j=0;j<5;j++) lens.push(seg[j][2]);
         unit=0; for(j=0;j<5;j++) unit+=lens[j]; unit/=7;
-        if(unit<2) continue;
-        ok=true; for(j=0;j<5;j++) if(Math.abs(lens[j]/unit-expect[j])>=0.5) ok=false;
+        if(unit<minUnit) continue;
+        ok=true; for(j=0;j<5;j++) if(Math.abs(lens[j]/unit-expect[j])>=tol) ok=false;
         if(!ok) continue;
         center=seg[2][1]+seg[2][2]/2;
         out.push(vertical?[fixed,center]:[center,fixed]);
@@ -579,8 +643,8 @@ var CC3DWeb = (function () {
     }
     return best;
   }
-  function findFinders(T){
-    var hits=finderHits(T),unit=hits.unit,i;
+  function findFinders(T,tol){
+    var hits=finderHits(T,tol),unit=hits.unit,i;
     var cl=cluster(hits.rows.concat(hits.cols),Math.max(4,unit*5));
     var refined=refineCenters(T,cl,unit);
     if(unit<=0&&refined.length){
@@ -615,6 +679,78 @@ var CC3DWeb = (function () {
       D=[near[0].cx,near[0].cy];alignUsed=true;
     }
     return {src:[A,B,C,D],centers:P,unit:unit,alignUsed:alignUsed,hits:hits.rows.length+hits.cols.length};
+  }
+  /** 透视鲁棒的定位：全图黑连通域 → 三层环验证（黑芯 / 白环 / 黑环）。
+   *  斜着、歪着拍时 1:1:3:1:1 扫描线会失效，但"回字"的嵌套结构仍在。
+   *  与 Python 版轮廓嵌套约束同源，用一次 O(N) 连通域代替昂贵的角度金字塔。 */
+  function ringProbe(T,cx,cy,u,rad,want){
+    var w=T.w,h=T.h,tri=T.tri,i,j,x,y,c,n=0,ok=0;
+    var dirs=[[1,0],[-1,0],[0,1],[0,-1],[0.7,0.7],[-0.7,0.7],[0.7,-0.7],[-0.7,-0.7]];
+    for(i=0;i<dirs.length;i++) for(j=-1;j<=1;j++){
+      x=Math.round(cx+dirs[i][0]*rad*u+j*0.16*u);
+      y=Math.round(cy+dirs[i][1]*rad*u+j*0.16*u);
+      if(x<0||y<0||x>=w||y>=h) continue;
+      c=tri[y*w+x];n++;
+      if((want===1&&c===1)||(want===0&&c===0)||(want===-1&&c!==1)) ok++;
+    }
+    return n?ok/n:0;
+  }
+  function isFinderRing(T,cx,cy,u){
+    return ringProbe(T,cx,cy,u,0.7,1)>=0.55
+        && ringProbe(T,cx,cy,u,2.0,0)>=0.45
+        && ringProbe(T,cx,cy,u,3.0,1)>=0.45;
+  }
+  function findFindersBlobs(T){
+    var all=components(T,T.w/2,T.h/2,Math.max(T.w,T.h)),cands=[],i,s,u,
+        ux,uy,score,best;
+    for(i=0;i<all.length;i++){
+      s=all[i];
+      if(s.area<12||s.w<4||s.h<4) continue;
+      if(s.w/s.h<0.45||s.w/s.h>2.2) continue;         // 透视下仍近似方形
+      u=Math.min(Math.sqrt(s.area/24),Math.min(s.w,s.h)/7);
+      if(u<1.5||u>Math.max(T.w,T.h)/12) continue;
+      if(!isFinderRing(T,s.cx,s.cy,u)) continue;
+      score=ringProbe(T,s.cx,s.cy,u,2.0,0)+ringProbe(T,s.cx,s.cy,u,3.0,1);
+      cands.push([s.cx,s.cy,s.area,u,score]);
+    }
+    // 同中心去重（同一 finder 可能被拆成多个黑连通域）
+    cands.sort(function(a,b){return b[4]-a[4];});
+    var uniq=[],j,dup;
+    for(i=0;i<cands.length;i++){
+      dup=false;
+      for(j=0;j<uniq.length;j++) if(Math.hypot(cands[i][0]-uniq[j][0],cands[i][1]-uniq[j][1])<cands[i][3]*2.5) dup=true;
+      if(!dup) uniq.push(cands[i]);
+      if(uniq.length>=10) break;
+    }
+    if(uniq.length<3) throw new Error("轮廓嵌套未找到 3 个回字定位符");
+    var picked=pickTriangle(uniq.map(function(p){return [p[0],p[1],p[2]];}));
+    if(!picked) throw new Error("轮廓嵌套候选不足 3 个定位符");
+    var P=picked.map(function(p){return [p[0],p[1]];}),
+        units=uniq.map(function(p){return p[3];}),unit=median(units),
+        d=[Math.hypot(P[1][0]-P[2][0],P[1][1]-P[2][1]),
+           Math.hypot(P[0][0]-P[2][0],P[0][1]-P[2][1]),
+           Math.hypot(P[0][0]-P[1][0],P[0][1]-P[1][1])],
+        ai=d.indexOf(Math.max.apply(null,d)),A=P[ai],rest=[],k;
+    for(k=0;k<3;k++) if(k!==ai) rest.push(P[k]);
+    var B=rest[0],C=rest[1];
+    if((B[0]-A[0])*(C[1]-A[1])-(B[1]-A[1])*(C[0]-A[0])<0){var t=B;B=C;C=t;}
+    var guess=[B[0]+C[0]-A[0],B[1]+C[1]-A[1]],
+        cs=components(T,guess[0],guess[1],6*unit),near=[],q,
+        dist=Math.hypot(B[0]-A[0],B[1]-A[1]);
+    for(k=0;k<cs.length;k++){
+      q=cs[k];
+      if(q.area<0.3*unit*unit||q.area>=3*unit*unit) continue;
+      if(Math.hypot(q.cx-guess[0],q.cy-guess[1])>=0.4*dist) continue;
+      if(!isAlignment(T,q.cx,q.cy,unit)) continue;
+      near.push(q);
+    }
+    var D=guess,alignUsed=false;
+    if(near.length){
+      near.sort(function(a,b){return Math.hypot(a.cx-guess[0],a.cy-guess[1])
+                                     -Math.hypot(b.cx-guess[0],b.cy-guess[1]);});
+      D=[near[0].cx,near[0].cy];alignUsed=true;
+    }
+    return {src:[A,B,C,D],centers:P,unit:unit,alignUsed:alignUsed,hits:uniq.length};
   }
 
   // ---- 单应矩阵（dst 格坐标 → src 原图坐标），直接采样无需整图 warp ----
@@ -763,22 +899,57 @@ var CC3DWeb = (function () {
     }
     throw new Error("格式条校验失败，无法判定版本（可能定位不准或图片不是 CC3D 三维码）");
   }
-  /** 原图 / 锐化 / 半尺寸 / 半尺寸锐化 四种视图里挑第一个能定版本的定位结果，
-   *  坐标统一映回原图尺度。模糊图常在粗尺度上找回 1:1:3:1:1 模式。 */
-  function locateRobust(img){
+  /** 绕中心旋转整张图（白底填充），让斜着/歪着的定位符重新沿水平/垂直扫描线排列。
+   *  核心不依赖 DOM/canvas，手写双线性逆映射，Node 注入测试同样可用。 */
+  function rotView(img,deg){
+    var rad=deg*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad),
+        w=img.width,h=img.height,cx=w/2,cy=h/2,
+        d=new Uint8ClampedArray(w*h*4),x,y,u,v,o,val;
+    for(y=0;y<h;y++) for(x=0;x<w;x++){
+      var dx=x-cx,dy=y-cy;
+      u=c*dx+s*dy+cx; v=-s*dx+c*dy+cy;   // dst = R(-deg)·src  ⇒  src = R(deg)·dst
+      val=bilinear(img,u,v);o=(y*w+x)*4;
+      d[o]=val[0];d[o+1]=val[1];d[o+2]=val[2];d[o+3]=255;
+    }
+    return {data:d,width:w,height:h};
+  }
+  /** 旋转视图坐标 → 原图坐标（先逆旋转，再乘尺度）。 */
+  function rotMapBack(p,deg,W,H,scale){
+    var rad=deg*Math.PI/180,c=Math.cos(rad),s=Math.sin(rad),
+        dx=p[0]-W/2,dy=p[1]-H/2;
+    return [(c*dx-s*dy+W/2)*scale,(s*dx+c*dy+H/2)*scale];
+  }
+  /** 多视图定位：原图 / 锐化 / 半尺寸 / 半尺寸锐化 为快路径；
+   *  全失败时进入「倾斜角度搜索」——把半尺寸图旋转若干角度重扫 1:1:3:1:1，
+   *  命中后把坐标逆旋转映回原图并用格式条验证，因此斜着、歪着也能锁版本。 */
+  /** fast=true 用于摄像头取景帧：只用最便宜的 3 个视图 + 硬判决格式条，
+   *  ~100 ms 内给出四角与「每格像素」推算；识别阶段才跑完整角度金字塔 + 软判决。 */
+  function locateRobust(img,fast){
     var half=downscale(img,Math.max(1,Math.round(Math.max(img.width,img.height)/2))),
-        s=img.width/half.width,
-        variants=[{im:img,s:1},{im:unsharp(img,0.9),s:1},
-                  {im:half,s:s},{im:unsharp(half,0.9),s:s}],
-        last=null,i,T,f,F,ver;
+        third=downscale(img,Math.max(1,Math.round(Math.max(img.width,img.height)/3))),
+        s=img.width/half.width,s3=img.width/third.width,
+        variants=[{im:half,s:s,deg:0,tol:0.5},{im:img,s:1,deg:0,tol:0.5},
+                  {im:half,s:s,deg:0,blob:true}],
+        last=null,i,j,T,f,F,ver,V,rv,map;
+    if(!fast){
+      var angles=[30,-30,45];
+      variants.push({im:unsharp(img,0.9),s:1,deg:0,tol:0.5},
+                    {im:unsharp(half,0.9),s:s,deg:0,tol:0.5});
+      for(j=0;j<angles.length;j++)
+        variants.push({im:third,s:s3,deg:angles[j],rotate:true,tol:0.72});
+    }
     for(i=0;i<variants.length;i++){
+      V=variants[i];
       try{
-        T=triView(variants[i].im);f=findFinders(T);
-        F={src:f.src.map(function(p){return [p[0]*variants[i].s,p[1]*variants[i].s];}),
-           centers:f.centers.map(function(p){return [p[0]*variants[i].s,p[1]*variants[i].s];}),
-           unit:f.unit*variants[i].s,hits:f.hits,alignUsed:f.alignUsed};
-        ver=detectVersionSoft(img,F);
-        return {f:F,ver:ver,scale:variants[i].s,view:i};
+        rv=V.rotate?rotView(V.im,V.deg):V.im;
+        T=triView(rv);f=V.blob?findFindersBlobs(T):findFinders(T,V.tol);
+        map=function(p){
+          return V.rotate?rotMapBack(p,V.deg,rv.width,rv.height,V.s):[p[0]*V.s,p[1]*V.s];
+        };
+        F={src:f.src.map(map),centers:f.centers.map(map),
+           unit:f.unit*V.s,hits:f.hits,alignUsed:f.alignUsed};
+        ver=fast?detectVersion(img,F):detectVersionSoft(img,F);
+        return {f:F,ver:ver,scale:V.s,view:i,angle:V.deg};
       }catch(e){last=e;}
     }
     throw last||new Error("未检测到回字定位符（1:1:3:1:1）");
@@ -789,9 +960,9 @@ var CC3DWeb = (function () {
    *  不是通用边缘检测，而是用定位符+对齐符的四个基准点求单应，
    *  再把 (q-0.5 .. q+n+0.5) 的格坐标投回原图——格数由格式条精确给出，
    *  因此比"找最大四边形"更精准，斜拍/透视下也贴合。 */
-  function docQuad(img){
+  function docQuad(img,fast){
     var f,ver,loc=null,err=null;
-    try{ loc=locateRobust(img); }
+    try{ loc=locateRobust(img,fast); }
     catch(e){
       err=e;
       try{ f=findFinders(triView(img)); }
@@ -810,6 +981,81 @@ var CC3DWeb = (function () {
     for(i=0;i<4;i++){cx+=pts[i][0]/4;cy+=pts[i][1]/4;}
     for(i=0;i<4;i++) out.push([cx+(pts[i][0]-cx)*1.16,cy+(pts[i][1]-cy)*1.16]);
     return out;
+  }
+  /** 及时推算：由版本/格数/四角边长算每格像素、所需像素、可行性等级与所需融合帧数。
+   *  用于「特大三维码超出摄像头像素、十分模糊」时，在按快门之前就给出结论与建议。
+   *  即使格式条没锁定，也用回字定位符的尺度粗估版本与每格像素，让推算提前生效。 */
+  function assess(img,doc){
+    var w=img.width,h=img.height,q=QUIET,base={frame:[w,h],pixels:w*h};
+    if(!doc){
+      var small=downscale(img,Math.max(1,Math.round(Math.max(w,h)/2))),
+          sc=w/small.width,hits=null,u=0,n=0,total=0,need=0,lvl="unknown",adv,fr=5,bestv=0,
+          probes=[[small,sc,0.55],[img,1,0.55],[small,sc,2]],pi,pr;
+      for(pi=0;pi<probes.length&&u<=0;pi++){
+        pr=probes[pi];
+        try{ hits=finderHits(triView(pr[0]),0.62,pr[2]); u=hits.unit*pr[1]; }catch(e){}
+      }
+      if(u>0){
+        // 三个定位符中心间距 ≈ n+2q-7 格，据此粗估版本（仅用于推算，不参与解码）
+        n=Math.round(Math.min(w,h)/u-2*q);
+        var besterr=1e9,v,g;bestv=1;
+        for(v=1;v<=VERSIONS;v++){g=Math.abs(gridSize(v)-n);if(g<besterr){besterr=g;bestv=v;}}
+        n=gridSize(bestv);total=n+2*q;need=total*3;
+        var ratio=u/3;
+        lvl=u>=3?"ample":u>=1.5?"marginal":u>=0.8?"super":"impossible";
+        fr=Math.max(3,Math.min(8,Math.ceil(2/Math.max(ratio,0.15))));
+        adv="⚠ 格式条未锁定：按回字尺度推算疑似 V"+bestv+" / "+n+"×"+n
+          +" 格，每格约 "+u.toFixed(2)+" px（需 ≥"+need+" px 有效边长，当前帧 "+w+"×"+h
+          +"）；建议 "+fr+" 帧以上融合"+(u<1.5?"，或拉近 / 提高摄像头分辨率":"");
+      }else{
+        // 回字已糊到无法测量：用黑白像素占比判断是否「画面里有码但太糊」
+        var T=triView(small),blacks=0,whites=0,idx;
+        for(idx=0;idx<T.tri.length;idx++){
+          if(T.tri[idx]===1) blacks++; else if(T.tri[idx]===0) whites++;
+        }
+        var dens=blacks/Math.max(1,blacks+whites);
+        if(dens>0.006&&dens<0.55){
+          lvl="impossible";fr=8;
+          adv="⚠ 已及时推算：画面中有疑似三维码（黑白占比 "+(dens*100).toFixed(0)
+            +"%），但回字定位符已低于可测量下限——特大码或严重模糊/欠采样；"
+            +"建议拉近距离、提高摄像头有效像素、避免斜拍反光，并至少 "+fr+" 帧融合";
+        }else{
+          adv="码图可能超出画面或尚未进入取景框，请拉远 / 对准整张码；"
+            +"特大码建议让四角都在框内后再自动拍摄";
+        }
+      }
+      return Object.assign(base,{locked:false,level:lvl,unit:u,n:n,total:total,need:need,
+        framesNeeded:fr,advice:adv,cellPx:u,ver:bestv||null,approx:true});
+    }
+    var quad=doc.quad||doc.approx,n=doc.n||(doc.ver?gridSize(doc.ver):0),
+        cellPx=0,edge=0,i,p1,p2;
+    if(quad&&quad.length===4){
+      var pairs=[[0,1],[1,3],[3,2],[2,0]];
+      for(i=0;i<4;i++){
+        p1=quad[pairs[i][0]];p2=quad[pairs[i][1]];
+        edge+=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]);
+      }
+      edge/=4;
+      cellPx=edge/Math.max(n+2*q,1);
+    }
+    var unit=doc.unit||cellPx,total=n+2*q,
+        need=total*3,                       // 每格 3 px 才算稳
+        ratio=cellPx?cellPx/3:0,
+        level=cellPx>=3?"ample":cellPx>=1.5?"marginal":cellPx>=0.8?"super":"impossible",
+        framesNeeded=Math.max(3,Math.min(8,Math.ceil(2/Math.max(ratio,0.15)))),
+        outOfFrame=false;
+    if(quad) for(i=0;i<4;i++){
+      if(quad[i][0]<0||quad[i][1]<0||quad[i][0]>w||quad[i][1]>h) outOfFrame=true;
+    }
+    var advice=outOfFrame?"码图超出画面边界：请拉远或对准整张码（四角都在框内）"
+      :level==="ample"?"像素充足，可直接自动拍摄"
+      :level==="marginal"?"每格 "+cellPx.toFixed(2)+" px 偏小：正在多帧亚像素融合推算"
+      :level==="super"?"⚠ 超像素：V"+doc.ver+" "+n+"×"+n+" 格，每格仅 "+cellPx.toFixed(2)
+        +" px，需 ≥"+need+" px 有效边长（当前帧 "+w+"×"+h+"）；正以 "+framesNeeded+" 帧推算"
+      :"⚠ 每格 "+cellPx.toFixed(2)+" px 已低于可推算下限，请靠近或提高摄像头分辨率";
+    return Object.assign(base,{locked:!!doc.quad,ver:doc.ver,ecc:doc.ecc,n:n,total:total,
+      edge:edge,cellPx:cellPx,unit:unit,need:need,ratio:ratio,level:level,
+      framesNeeded:framesNeeded,outOfFrame:outOfFrame,advice:advice});
   }
   /** 透视修整：把 quad 拉成规整正方形（含 0.5 格白边），逐像素逆映射采样。 */
   function rectify(img,quad,n,cell){
@@ -1014,6 +1260,15 @@ var CC3DWeb = (function () {
     var frames=(opts.frames&&opts.frames.length)?opts.frames:[img],i;
     var base=downscale(frames[0],2400);
     var loc=locateRobust(base),f=loc.f,ver=loc.ver,lay=getLayout(ver.ver,ver.ecc);
+    // 及时推算：版本 → 格数 → 每格像素 → 可行性等级（特大码 / 超像素 / 模糊）
+    var q0=QUIET,lo0=q0-0.5,hi0=q0+lay.n+0.5,
+        h0x=homography(dstQuad(f,lay.ver),f.src),
+        quad=[mapPoint(h0x,lo0,lo0),mapPoint(h0x,hi0,lo0),
+              mapPoint(h0x,lo0,hi0),mapPoint(h0x,hi0,hi0)],
+        est=assess(base,{quad:quad,ver:ver.ver,ecc:ver.ecc,n:lay.n,unit:f.unit});
+    if(opts.frames&&opts.frames.length>1&&est.level==="impossible")
+      throw new Error("已及时推算并停止无效采样："+est.advice
+        +"（建议 "+est.framesNeeded+" 帧以上融合，或增大摄像头有效像素）");
     var samples=[],h0=null,fr,ff,h,lv,enh;
     for(i=0;i<frames.length;i++){
       fr=downscale(frames[i],2400);
@@ -1053,18 +1308,16 @@ var CC3DWeb = (function () {
       throw new Error("头部版本/纠错等级与格式条不一致");
     var length=(m[6]*16777216)+(m[7]*65536)+(m[8]*256)+m[9];
     if(length>lay.capacity) throw new Error("载荷长度字段异常："+length);
-    // 精准四角（供 UI 画取景框与修整预览）
-    var q=QUIET,lo=q-0.5,hi=q+lay.n+0.5;
-    var quad=[mapPoint(h0,lo,lo),mapPoint(h0,hi,lo),mapPoint(h0,lo,hi),mapPoint(h0,hi,hi)];
     return {payload:m.slice(HEADER_LEN,HEADER_LEN+length),
             clean:renderClean(lay,fused.rgb,3,erSet),
             info:{ver:ver.ver,ecc:ver.ecc,n:lay.n,corrected:res.corrected,
                   erasures:res.erasures,suspect:fused.erased.length,frames:samples.length,
                   mode:'doc',capacity:lay.capacity,cells:lay.data_cells,hits:f.hits,
-                  unit:f.unit,alignUsed:f.alignUsed,finders:f.centers,quad:quad}};
+                  unit:f.unit,alignUsed:f.alignUsed,finders:f.centers,quad:quad,
+                  assess:est,angle:loc.angle||0}};
   }
 
-  return {recognize:recognize,docQuad:docQuad,rectify:rectify,getLayout:getLayout,
+  return {recognize:recognize,docQuad:docQuad,rectify:rectify,assess:assess,getLayout:getLayout,
           gridSize:gridSize,VERSIONS:VERSIONS,ECC_LEVELS:ECC_LEVELS,MAGIC:MAGIC};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
@@ -1078,42 +1331,127 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
   var core=CC3DWeb, imgData=null, result=null, cleanImg=null, stream=null,
       camTimer=null, camTries=0, camRunning=false, objectUrl=null,
       frameBuf=[], lastQuad=null, lastDocAt=0,
-      jumpTimer=null, jumpLeft=0, curMode=null, autoShot=false;
+      jumpTimer=null, jumpLeft=0, curMode=null, autoShot=false, curBase=16,
+      camDecoding=false;
   var cv=$("cv"), ctx=cv.getContext("2d");
   var ov=$("camOverlay"), octx=ov.getContext("2d");
 
-  // ---------- 载荷解封装与内容类型嗅探（与 cc3d.py 的 pack_file / sniff_kind 对齐）----------
+  // ---------- 载荷解封装 / 自动解压（与 cc3d.py 的 pack_file_ex 对齐）----------
+  var METHOD_LABEL={ "00":"不压缩（原样）", "zp":"deflate / zlib l9", "gz":"gzip l9" };
+  function metaEmpty(p){return {method:"00",label:"无文件头（按内容嗅探）",stored_len:p.length,
+    raw_len:p.length,ratio:1,note:"",version:0};}
+  /** 浏览器原生 DecompressionStream 解压，与 Python zlib.compress / gzip.compress 对齐：
+   *  'zp' → 'deflate'（含 78 xx zlib 头 + adler32 尾），'gz' → 'gzip'。 */
+  function decompress(body,method){
+    var fmt=method==="zp"?"deflate":"gzip";
+    if(typeof DecompressionStream==="undefined")
+      return Promise.reject(new Error("当前浏览器不支持 DecompressionStream，无法解压 ["+method+"] 码图"));
+    // 直接读写 DecompressionStream 的原生流：不用 new Response(stream)，
+    // 后者在部分 Chromium / file:// 环境会抛 "Failed to fetch"。
+    var ds=new DecompressionStream(fmt),
+        writer=ds.writable.getWriter(),reader=ds.readable.getReader();
+    // 先启动读取再写入，否则大块数据会因背压在 writer.close() 处死锁
+    var reading=(async function(){
+      var chunks=[],total=0,off=0,r,v;
+      while(true){
+        r=await reader.read();
+        if(r.done) break;
+        chunks.push(r.value);total+=r.value.length;
+      }
+      v=new Uint8Array(total);
+      for(var i=0;i<chunks.length;i++){v.set(chunks[i],off);off+=chunks[i].length;}
+      return v;
+    })();
+    return writer.write(body).then(function(){return writer.close();})
+                 .then(function(){return reading;});
+  }
+  /** 返回 Promise<{name,data,meta}>；CC3DF2 自动解压，CC3DF1 / 纯载荷按旧行为。 */
   function unpackPayload(p){
-    var magic=[67,67,51,68,70,49],i,n,name;
+    var i,n,name,body,method,rawLen;
+    function ok(nm,d,m){return Promise.resolve({name:nm,data:d,meta:m});}
+    // CC3DF2：magic(6) + method(2) + rawLen(4) + nameLen(2)
+    var m2=[67,67,51,68,70,50],is2=p.length>=14;
+    if(is2) for(i=0;i<6;i++) if(p[i]!==m2[i]){is2=false;break;}
+    if(is2){
+      method=String.fromCharCode(p[6],p[7]);
+      rawLen=(p[8]*16777216)+(p[9]*65536)+(p[10]*256)+p[11];
+      n=(p[12]<<8)|p[13];
+      if(n>0&&14+n<=p.length&&METHOD_LABEL[method]){
+        try{ name=new TextDecoder("utf-8",{fatal:true}).decode(p.slice(14,14+n)); }
+        catch(e){ name=null; }
+        if(name&&!/[\/\\]/.test(name)&&name.trim()){
+          body=p.slice(14+n);
+          var M=metaEmpty(p);
+          M.version=2;M.method=method;M.label=METHOD_LABEL[method];M.stored_len=body.length;
+          var done=function(d){
+            if(d.length!==rawLen) throw new Error("解压后长度 "+d.length+" 与头部 "+rawLen+" 不符");
+            var gain=d.length?(1-body.length/d.length):0;
+            M.raw_len=d.length;M.ratio=body.length/(d.length||1);
+            M.note="["+method+"] "+METHOD_LABEL[method]+" · 省 "+(gain*100).toFixed(1)+"%"
+                  +" · "+body.length+" → "+d.length+" B";
+            return {name:name,data:d,meta:M};
+          };
+          if(method==="00") { try{return Promise.resolve(done(body));}catch(e){return Promise.reject(e);} }
+          return decompress(body,method).then(done).catch(function(e){
+            throw new Error("解压失败（方法 "+method+"）："+e.message);
+          });
+        }
+      }
+    }
+    var magic=[67,67,51,68,70,49];
     if(p.length>=8){
-      for(i=0;i<6;i++) if(p[i]!==magic[i]) return {name:null,data:p};
+      for(i=0;i<6;i++) if(p[i]!==magic[i]) return ok(null,p,metaEmpty(p));
       n=(p[6]<<8)|p[7];
       if(n>0&&8+n<=p.length){
         try{
           name=new TextDecoder("utf-8",{fatal:true}).decode(p.slice(8,8+n));
-          if(!/[\/\\]/.test(name)&&name.trim()) return {name:name,data:p.slice(8+n)};
+          if(!/[\/\\]/.test(name)&&name.trim()){
+            var M1=metaEmpty(p);M1.version=1;M1.label="旧版文件头（未压缩）";M1.note="[00] 旧版文件头，未压缩";
+            return ok(name,p.slice(8+n),M1);
+          }
         }catch(e){}
       }
     }
-    return {name:null,data:p};
+    return ok(null,p,metaEmpty(p));
   }
   var KIND_MAP={".png":"image",".jpg":"image",".jpeg":"image",".gif":"image",
     ".webp":"image",".bmp":"image",".svg":"image",".ico":"image",
     ".html":"html",".htm":"html",".url":"url",".json":"json",".md":"text",".txt":"text",
     ".csv":"text",".py":"text",".js":"text",".css":"text",".xml":"text",
-    ".pdf":"pdf",".zip":"binary",".bin":"binary"};
+    ".pdf":"pdf",".zip":"binary",".bin":"binary",
+    ".mp3":"audio",".wav":"audio",".ogg":"audio",".oga":"audio",".opus":"audio",
+    ".flac":"audio",".aac":"audio",".m4a":"audio",".wma":"audio",".mid":"audio",".midi":"audio",
+    ".mp4":"video",".m4v":"video",".webm":"video",".mov":"video",".mkv":"video",
+    ".avi":"video",".ogv":"video",".3gp":"video",".mpeg":"video",".mpg":"video"};
   var DEFAULT_NAMES={image:"还原图片.png",html:"还原网页.html",url:"还原网址.url",
     pdf:"还原文档.pdf",json:"还原数据.json",text:"还原文本.txt",binary:"还原文件.bin",
-    zip:"还原压缩包.zip"};
+    zip:"还原压缩包.zip",audio:"还原音频.mp3",video:"还原视频.mp4"};
   /** 按内容嗅探：返回 {kind, ext}，ext 为 null 表示无法推断具体类型。 */
   function contentProbe(data){
-    var h=data.subarray(0,Math.min(16,data.length));
+    var h=data.subarray(0,Math.min(32,data.length));
     function starts(a,off){off=off||0;for(var i=0;i<a.length;i++) if(h[off+i]!==a[i]) return false;return true;}
+    function eq(a,off){off=off||0;for(var i=0;i<a.length;i++) if(h[off+i]!==a[i]) return false;return true;}
     var magics=[[[137,80,78,71,13,10,26,10],".png"],[[255,216,255],".jpg"],
       [[71,73,70,56,55,97],".gif"],[[71,73,70,56,57,97],".gif"],
-      [[37,80,68,70],".pdf"],[[80,75,3,4],".zip"]],i;
+      [[37,80,68,70],".pdf"],[[80,75,3,4],".zip"],
+      [[73,68,51],".mp3"],              // ID3
+      [[102,76,97,67],".flac"],         // fLaC
+      [[79,103,103,83],".ogg"],         // OggS
+      [[77,84,104,100],".mid"],         // MThd
+      [[26,69,223,163],".webm"]],i;    // EBML
     for(i=0;i<magics.length;i++) if(starts(magics[i][0])) return {kind:KIND_MAP[magics[i][1]],ext:magics[i][1]};
-    if(starts([82,73,70,70])&&starts([87,69,66,80],8)) return {kind:"image",ext:".webp"};
+    if(h[0]===255&&[251,243,242,241].indexOf(h[1])>=0) return {kind:"audio",ext:".mp3"};
+    if(eq([82,73,70,70])){
+      if(eq([87,69,66,80],8)) return {kind:"image",ext:".webp"};
+      if(eq([87,65,86,69],8)) return {kind:"audio",ext:".wav"};
+      if(eq([65,86,73,32],8)) return {kind:"video",ext:".avi"};
+    }
+    if(eq([102,116,121,112],4)){       // ftyp：mp4 / m4a / mov
+      var brand=String.fromCharCode(h[8],h[9],h[10],h[11]);
+      if(brand==="M4A "||brand==="M4B ") return {kind:"audio",ext:".m4a"};
+      if(brand==="qt  ") return {kind:"video",ext:".mov"};
+      return {kind:"video",ext:".mp4"};
+    }
     if(starts([66,77])) return {kind:"image",ext:".bmp"};
     var s;
     try{ s=new TextDecoder("utf-8",{fatal:true}).decode(data); }
@@ -1145,7 +1483,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
       return Object.assign(base,{name:DEFAULT_NAMES.binary,kind:"binary",note:""});
     }
     if(!name){
-      var dn=(kind==="image"&&probed!==".png")?"还原图片"+probed
+      var dn=(kind==="audio")?"还原音频"+probed
+            :(kind==="video")?"还原视频"+probed
+            :(kind==="image"&&probed!==".png")?"还原图片"+probed
             :(kind==="binary"&&probed===".zip")?DEFAULT_NAMES.zip
             :(kind==="text"&&probed===".md")?"还原文档.md":DEFAULT_NAMES[kind];
       return Object.assign(base,{name:dn,kind:kind,note:""});
@@ -1156,12 +1496,20 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
                 :("原文件名 "+name+" 无后缀，已按内容补 "+probed);
     return Object.assign(base,{name:name+probed,kind:kind,note:note});
   }
+  var MIME={".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".gif":"image/gif",
+    ".webp":"image/webp",".bmp":"image/bmp",".svg":"image/svg+xml",".ico":"image/x-icon",
+    ".pdf":"application/pdf",".html":"text/html;charset=utf-8",".htm":"text/html;charset=utf-8",
+    ".json":"application/json;charset=utf-8",".txt":"text/plain;charset=utf-8",
+    ".md":"text/markdown;charset=utf-8",".csv":"text/csv;charset=utf-8",
+    ".mp3":"audio/mpeg",".wav":"audio/wav",".ogg":"audio/ogg",".oga":"audio/ogg",
+    ".opus":"audio/ogg",".flac":"audio/flac",".aac":"audio/aac",".m4a":"audio/mp4",
+    ".wma":"audio/x-ms-wma",".mid":"audio/midi",".midi":"audio/midi",
+    ".mp4":"video/mp4",".m4v":"video/mp4",".webm":"video/webm",".mov":"video/quicktime",
+    ".mkv":"video/x-matroska",".avi":"video/x-msvideo",".ogv":"video/ogg",
+    ".3gp":"video/3gpp",".mpeg":"video/mpeg",".mpg":"video/mpeg"};
   function mimeFor(name){
     var ext=(name&&name.lastIndexOf(".")>=0)?name.slice(name.lastIndexOf(".")).toLowerCase():"";
-    return {".png":"image/png",".jpg":"image/jpeg",".jpeg":"image/jpeg",".gif":"image/gif",
-      ".webp":"image/webp",".bmp":"image/bmp",".svg":"image/svg+xml",".pdf":"application/pdf",
-      ".html":"text/html;charset=utf-8",".htm":"text/html;charset=utf-8"}[ext]
-      ||"application/octet-stream";
+    return MIME[ext]||"application/octet-stream";
   }
   function asText(data){
     try{ return new TextDecoder("utf-8",{fatal:true}).decode(data); }
@@ -1185,6 +1533,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
   }
   function resetResult(){
     result=null;cleanImg=null;curMode=null;autoShot=false;
+    $("baseBar").style.display="none";
+    closeZoom();
+    $("btnZoom").disabled=true;$("btnZoomNew").disabled=true;
     if(jumpTimer){clearInterval(jumpTimer);jumpTimer=null;}
     $("actionBar").style.display="none";$("jumpCard").style.display="none";
     $("modeBar").style.display="none";$("modeBar").innerHTML="";
@@ -1223,14 +1574,19 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
   }
 
   // ---------- 识别 / 结果 / 自动分流 ----------
+  /** 识别 → 解封装/自动解压 → 分流；返回 Promise（解压是异步流）。 */
   function decodeWith(opts){
-    var r=core.recognize(opts.frames?opts.frames[0]:imgData,opts);
-    var un=unpackPayload(r.payload),sk=sniff(un.name,un.data);
-    result={payload:r.payload,info:r.info,name:un.name,data:un.data,
-            filename:sk.name,kind:sk.kind,note:sk.note||"",original:sk.original};
-    cleanImg=r.clean||null;
-    autoShot=!!(opts&&opts.frames&&opts.frames.length>1);
-    showResult();autoAction();return true;
+    var r;
+    try{ r=core.recognize(opts.frames?opts.frames[0]:imgData,opts); }
+    catch(e){ return Promise.reject(e); }
+    return unpackPayload(r.payload).then(function(un){
+      var sk=sniff(un.name,un.data);
+      result={payload:r.payload,info:r.info,name:un.name,data:un.data,meta:un.meta,
+              filename:sk.name,kind:sk.kind,note:sk.note||"",original:sk.original};
+      cleanImg=r.clean||null;
+      autoShot=!!(opts&&opts.frames&&opts.frames.length>1);
+      showResult();autoAction();return true;
+    });
   }
   function showResult(){
     var info=result.info,lay=core.getLayout(info.ver,info.ecc),data=result.data;
@@ -1250,14 +1606,21 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
                ["模块尺度",info.unit.toFixed(2)+" px"]);
     $("kv").innerHTML=cells.map(function(p){
       return "<div><span>"+p[0]+"</span><b>"+p[1]+"</b></div>";}).join("");
+    if(result.meta&&result.meta.note) $("kv").insertAdjacentHTML("beforeend",
+      "<div style=\"grid-column:1/-1;color:#0f766e;background:#e9fbf7\"><span>压缩标注</span><b style=\"font-size:12px\">"
+      +esc(result.meta.note)+"</b></div>");
     if(result.note) $("kv").insertAdjacentHTML("beforeend",
       "<div style=\"grid-column:1/-1;color:#8a5a00;background:#fff7e8\"><span>后缀推算</span><b style=\"font-size:12px\">"
       +result.note+"</b></div>");
+    if(info.assess) $("kv").insertAdjacentHTML("beforeend",
+      "<div style=\"grid-column:1/-1;color:#1d4ed8;background:#eef4ff\"><span>拍摄推算</span>"
+      +"<b style=\"font-size:12px\">每格 "+info.assess.cellPx.toFixed(2)+" px · "
+      +"需 ≥"+info.assess.need+" px 有效边长 · "+esc(info.assess.advice)+"</b></div>");
     var t=asText(data);
     if(t!==null&&result.kind!=="binary") $("out").value=t;
     else $("out").value="（"+result.kind+" 内容 "+data.length+" B，请点「下载还原文件」写出）";
     $("btnSave").disabled=false;$("btnCopy").disabled=false;
-    setupModes();showClean();
+    setupBases();setupModes();showClean();
     var extra=info.mode==="doc"?` · 文档模式 ${info.frames} 帧 / 推理 ${info.erasures} 字节`: "";
     setStatus("✅ 识别成功：V"+info.ver+"/"+info.ecc+" · 类型 "+result.kind+" · "
       +"还原 "+data.length+" B（"+result.filename+"）· RS 纠正 "+info.corrected+" 字节"+extra,"ok",100);
@@ -1293,18 +1656,67 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     $("cleanBox").style.display="block";
   }
 
+  // ---------- 进制（2 / 6 / 8 / 10 / 16 / 36 / 64），不再统一十进制 ----------
+  var BASES=[2,6,8,10,16,36,64];
+  var B64="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_";
+  function toBase(v,b){
+    if(v===0) return B64[0];
+    var s="";
+    while(v>0){ s=B64[v%b]+s; v=Math.floor(v/b); }
+    return s;
+  }
+  function digitsFor(b){return b===2?8:b===6?4:b===8?3:b===10?3:2;}
+  function pad(s,n){while(s.length<n) s=B64[0]+s;return s;}
+  /** 字节查看器：偏移与每个字节都按所选进制显示，右侧给 ASCII 对照。 */
+  function byteDump(data,base,limit){
+    limit=limit||256;var n=Math.min(data.length,limit),d=digitsFor(base),
+        lines=[],i,j,row,off,val,asc;
+    for(i=0;i<n;i+=16){
+      off='<span class="off">'+pad(toBase(i,base),Math.max(4,d))+"</span>  ";
+      row="";asc="";
+      for(j=0;j<16&&i+j<n;j++){
+        val=data[i+j];
+        row+='<span class="b">'+pad(toBase(val,base),d)+"</span> ";
+        asc+=(val>=32&&val<127)?esc(String.fromCharCode(val)):".";
+      }
+      lines.push(off+row+'  <span class="a">'+asc+"</span>");
+    }
+    if(data.length>n) lines.push("… 仅显示前 "+n+" B（共 "+data.length+" B，可下载还原文件查看全部）");
+    return '<div class="hexdump">'+lines.join("\n")+"</div>";
+  }
+  function setupBases(){
+    var bar=$("baseBar");bar.innerHTML="";
+    var lab=document.createElement("span");lab.textContent="🔢 进制：";bar.appendChild(lab);
+    BASES.forEach(function(b){
+      var x=document.createElement("button");
+      x.textContent=(b===16?"16 (hex)":b===10?"10 (dec)":String(b))+(b===64?" b64":"");
+      x.dataset.base=b;if(b===curBase)x.className="on";
+      x.onclick=function(){
+        curBase=b;
+        Array.prototype.forEach.call(bar.children,function(c){
+          if(c.dataset.base) c.className=(Number(c.dataset.base)===curBase)?"on":"";});
+        if(result&&(curMode==="bytes"||curMode==="info")) buildPreview();
+      };
+      bar.appendChild(x);
+    });
+    bar.style.display="flex";
+  }
   // ---------- 预览模式（HTML 程序 / md / txt / pdf / 图片 / JSON）----------
   function modeList(){
     var k=result.kind,ext=(result.filename.lastIndexOf(".")>=0)
       ?result.filename.slice(result.filename.lastIndexOf(".")).toLowerCase():"";
-    if(k==="html") return [["static","🌐 静态网页"],["run","▶ 运行 HTML 程序"]];
-    if(k==="pdf") return [["page","📄 PDF 页面"],["info","ℹ 文件信息"]];
-    if(k==="image") return [["view","🖼 图片预览"],["info","ℹ 文件信息"]];
-    if(k==="url") return [["link","🔗 网址"],["info","ℹ 文件信息"]];
-    if(k==="json") return [["pretty","🧾 格式化"],["source","📄 原始文本"]];
-    if(k==="text"&&ext===".md") return [["render","📖 Markdown 渲染"],["source","📄 纯文本"]];
-    if(k==="text") return [["read","📖 阅读模式"],["source","📄 带行号原文"]];
-    return [["info","ℹ 文件信息"]];
+    var list;
+    if(k==="html") list=[["static","🌐 静态网页"],["run","▶ 运行 HTML 程序"]];
+    else if(k==="pdf") list=[["page","📄 PDF 页面"],["info","ℹ 文件信息"]];
+    else if(k==="image") list=[["view","🖼 图片预览"],["info","ℹ 文件信息"]];
+    else if(k==="audio") list=[["play","🎵 音频播放"],["info","ℹ 文件信息"]];
+    else if(k==="video") list=[["play","▶ 视频播放"],["info","ℹ 文件信息"]];
+    else if(k==="url") list=[["link","🔗 网址"],["info","ℹ 文件信息"]];
+    else if(k==="json") list=[["pretty","🧾 格式化"],["source","📄 原始文本"]];
+    else if(k==="text"&&ext===".md") list=[["render","📖 Markdown 渲染"],["source","📄 纯文本"]];
+    else if(k==="text") list=[["read","📖 阅读模式"],["source","📄 带行号原文"]];
+    else list=[["info","ℹ 文件信息"]];
+    return list.concat([["bytes","🔢 进制字节"]]);   // 每种类型都可按进制看原始字节
   }
   function setupModes(){
     var list=modeList(),bar=$("modeBar");
@@ -1383,26 +1795,62 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
   }
   function infoTable(){
     var f=result.filename,u=result.original||"（无文件头）",k=result.kind,
-        n=result.data.length,sha="";
-    try{
-      var buf=result.data;sha=Array.from(buf.slice(0,Math.min(8,buf.length)))
-        .map(function(x){return x.toString(16).padStart(2,"0");}).join(" ");
-    }catch(e){}
+        n=result.data.length,bytes="",d=digitsFor(curBase);
+    var buf=result.data,buf2=buf.slice(0,Math.min(16,buf.length));
+    bytes=Array.from(buf2).map(function(x){return pad(toBase(x,curBase),d);}).join(" ");
     return '<table class="md"><tr><th>还原文件名</th><td>'+esc(f)+"</td></tr>"
       +"<tr><th>原文件名</th><td>"+esc(u)+"</td></tr>"
       +"<tr><th>内容类型</th><td>"+esc(k)+"</td></tr>"
-      +"<tr><th>大小</th><td>"+n+" B</td></tr>"
-      +"<tr><th>起始字节</th><td><code>"+sha+"</code></td></tr></table>"
-      +'<p class="muted">二进制 / 未知类型可点「💾 下载还原文件」保存后打开。</p>';
+      +"<tr><th>大小</th><td>"+n+" B（"+toBase(n,curBase)+"<sub>"+curBase+"</sub>）</td></tr>"
+      +"<tr><th>起始字节</th><td><code>"+bytes+"</code> <small>（"+curBase+" 进制）</small></td></tr>"
+      +(result.meta&&result.meta.note?"<tr><th>压缩标注</th><td>"+esc(result.meta.note)+"</td></tr>":"")
+      +"</table>"
+      +'<p class="muted">计数与容量按十进制（便于对照），字节数据按当前进制显示；'
+      +'可在上方「🔢 进制」切换 2 / 6 / 8 / 10 / 16 / 36 / 64。</p>';
+  }
+  /** 放大预览层：按当前模式把预览节点克隆进全屏层（HTML 程序会重新执行一遍）。 */
+  function openZoom(){
+    if(!result)return;
+    var src=$("previewBody").firstElementChild,zb=$("zoomBody");
+    if(!src)return;
+    zb.innerHTML="";zb.className="";
+    $("zoomTitle").textContent=result.filename+" · "+$("previewTitle").textContent;
+    var tag=src.tagName.toLowerCase(),el,i;
+    if(["iframe","embed","img","audio","video"].indexOf(tag)>=0){
+      el=document.createElement(tag);
+      for(i=0;i<src.attributes.length;i++)
+        el.setAttribute(src.attributes[i].name,src.attributes[i].value);
+      if(tag==="audio"||tag==="video") el.controls=true;
+      if(tag==="iframe"||tag==="embed"||tag==="video") zb.className="media";
+    }else{
+      el=src.cloneNode(true);
+    }
+    zb.appendChild(el);
+    $("zoomLayer").style.display="flex";
+  }
+  function closeZoom(){
+    $("zoomLayer").style.display="none";
+    $("zoomBody").innerHTML="";
+  }
+  function openNewTab(){
+    if(objectUrl) window.open(objectUrl,"_blank","noopener,noreferrer");
   }
   function buildPreview(){
     var box=$("previewBox"),body=$("previewBody"),title=$("previewTitle"),
         k=result.kind,data=result.data,t=asText(data),m=curMode;
+    closeZoom();
     body.innerHTML="";box.style.display="none";box.className="";
     if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;}
     var blob=new Blob([data],{type:mimeFor(result.filename)});
     objectUrl=URL.createObjectURL(blob);
-    function show(cls){box.className=cls||"";box.style.display="block";}
+    function show(cls){
+      box.className=cls||"";box.style.display="block";
+      $("btnZoom").disabled=false;$("btnZoomNew").disabled=(k==="url");
+    }
+    if(m==="bytes"){
+      title.textContent="🔢 "+curBase+" 进制字节查看（"+result.filename+"）";
+      body.innerHTML=byteDump(data,curBase,256);show("mdview");return;
+    }
     if(k==="image"){
       if(m==="info"){
         title.textContent="ℹ 图片文件信息（"+result.filename+"）";
@@ -1410,8 +1858,33 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
       }
       title.textContent="🖼 图片预览（"+result.filename+"）";
       var im=document.createElement("img");im.src=objectUrl;im.alt=result.filename;
-      im.onload=function(){URL.revokeObjectURL(objectUrl);objectUrl=null;};
       body.appendChild(im);show();return;
+    }
+    if(k==="audio"){
+      if(m==="info"){
+        title.textContent="ℹ 音频文件信息（"+result.filename+"）";
+        body.innerHTML=infoTable();show("mdview");return;
+      }
+      title.textContent="🎵 音频播放（"+result.filename+"）";
+      var au=document.createElement("audio");au.src=objectUrl;au.controls=true;
+      au.preload="metadata";
+      body.appendChild(au);
+      var nt=document.createElement("p");nt.className="muted";
+      nt.textContent="若浏览器不支持该编码，请点「💾 下载还原文件」后用本地播放器打开";
+      body.appendChild(nt);show();return;
+    }
+    if(k==="video"){
+      if(m==="info"){
+        title.textContent="ℹ 视频文件信息（"+result.filename+"）";
+        body.innerHTML=infoTable();show("mdview");return;
+      }
+      title.textContent="▶ 视频播放（"+result.filename+"）";
+      var vd=document.createElement("video");vd.src=objectUrl;vd.controls=true;
+      vd.preload="metadata";vd.playsInline=true;
+      body.appendChild(vd);
+      var nt2=document.createElement("p");nt2.className="muted";
+      nt2.textContent="若浏览器不支持该容器/编码，请下载还原文件后用本地播放器打开";
+      body.appendChild(nt2);show();return;
     }
     if(k==="html"){
       var f=document.createElement("iframe");
@@ -1492,11 +1965,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
   function run(){
     if(!imgData) return;
     $("btnRun").disabled=true;
-    setStatus("识别中：定位 → 透视矫正 → 三通道电平标定 → RS 纠错 …","",30);
+    setStatus("识别中：定位 → 透视矫正 → 三通道电平标定 → RS 纠错 → 解封装 …","",30);
     setTimeout(function(){
-      try{ decodeWith({}); }
-      catch(e){ setStatus("识别失败："+e.message,"err",0); }
-      $("btnRun").disabled=false;
+      decodeWith({}).catch(function(e){ setStatus("识别失败："+e.message,"err",0); })
+        .then(function(){ $("btnRun").disabled=false; });
     },40);
   }
   /** 单张图片也走修整+推理：软判决擦除、局部光照修整、反锐化掩膜。 */
@@ -1505,12 +1977,11 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     $("btnEnhance").disabled=true;
     setStatus("🔧 修整中：精准截取 → 去模糊 → 光照归一 → 模糊格擦除推理 …","",35);
     setTimeout(function(){
-      try{ decodeWith({soft:true}); }
-      catch(e){
-        try{ decodeWith({}); setStatus("⚠ 修整推理未完全收敛，已用标准模式识别成功","ok",100); }
-        catch(e2){ setStatus("识别失败："+e.message+"（建议点「🔧 修整并推理」重试或靠近重拍）","err",0); }
-      }
-      $("btnEnhance").disabled=false;
+      decodeWith({soft:true}).catch(function(e){
+        return decodeWith({}).then(function(){
+          setStatus("⚠ 修整推理未完全收敛，已用标准模式识别成功","ok",100);
+        },function(e2){ setStatus("识别失败："+e.message+"（建议点「🔧 修整并推理」重试或靠近重拍）","err",0); });
+      }).then(function(){ $("btnEnhance").disabled=false; });
     },40);
   }
   function save(){
@@ -1597,7 +2068,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     $("btnCam").textContent="📷 摄像头扫码";
   }
   function pauseCamLoop(){
-    camRunning=false;
+    camRunning=false;camDecoding=false;
     if(camTimer){clearTimeout(camTimer);camTimer=null;}
   }
   function grabFrame(){
@@ -1613,43 +2084,54 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     camTries++;
     var d=grabFrame(), advice=[];
     if(d){
-      frameBuf.push(d);if(frameBuf.length>5) frameBuf.shift();
-      var doc=null,q=null,locked=false;
+      var doc=null,q=null,locked=false,est=null;
       try{
-        doc=core.docQuad(d);
+        doc=core.docQuad(d,true);
         q=doc.quad||doc.approx;locked=!!doc.quad;
         if(!locked) advice.push("格式条未锁定，保持画面稳定");
       }catch(e){ advice.push("尚未找到文档边界，请让三维码占满画面"); }
-      var shift=quadShift(q,lastQuad);lastQuad=q?JSON.parse(JSON.stringify(q)):null;
+      // 及时推算：每帧都由格数/四角边长算可行性，不必等到按快门
+      est=core.assess(d,doc);
+      frameBuf.push(d);if(frameBuf.length>est.framesNeeded) frameBuf.shift();
+      var shift=q?quadShift(q,lastQuad):0;lastQuad=q?JSON.parse(JSON.stringify(q)):null;
       drawDocQuad(q,locked,d.width,d.height);
       // 微信式黄点：一旦锁定三维码就出现，表示"已识别到，正在自动拍摄处理"
       showFocusDot(locked?q:null,d.width,d.height,false);
       var sh=sharpness(d);
       if(sh<9) advice.push("画面偏模糊，稳住手机或靠近一点");
       if(shift>6) advice.push("检测到抖动，正在多帧对齐");
-      // 已锁定 + 稳定 + 攒够帧 → 自动拍摄（多帧融合 + 修整推理），无需手动按快门
-      if(locked&&shift<=8&&frameBuf.length>=3){
-        try{
-          if(decodeWith({frames:frameBuf.slice(),soft:true})){
-            showImage($("video"));
-            pauseCamLoop();
-            showFocusDot(q,d.width,d.height,true);       // 黄点转绿：自动拍摄完成
-            setStatus("✅ 实时识别成功 · 已自动拍摄（第 "+camTries+" 帧 · "+result.info.frames
-              +" 帧融合 · 推理 "+result.info.erasures+" 字节）："+result.filename
-              +"；可继续对准下一张，或「⏹ 关闭摄像头」","ok",100);
-            return;
-          }
-        }catch(e){ advice.push("融合推理未收敛，继续采样"); }
+      if(est.approx||est.level==="super"||est.level==="impossible") advice.unshift(est.advice);
+      if(est.outOfFrame) advice.push("四角超出画面，请拉远或对准整张码");
+      var needFrames=Math.max(3,Math.min(est.framesNeeded,frameBuf.length||3));
+      // 已锁定 + 稳定 + 攒够推算帧数 → 自动拍摄（多帧融合 + 修整推理），无需手动按快门
+      if(locked&&shift<=8&&frameBuf.length>=needFrames&&!camDecoding){
+        camDecoding=true;
+        decodeWith({frames:frameBuf.slice(),soft:true}).then(function(){
+          camDecoding=false;
+          if(!camRunning) return;
+          showImage($("video"));
+          pauseCamLoop();
+          showFocusDot(q,d.width,d.height,true);       // 黄点转绿：自动拍摄完成
+          setStatus("✅ 实时识别成功 · 已自动拍摄（第 "+camTries+" 帧 · "+result.info.frames
+            +" 帧融合 · 推理 "+result.info.erasures+" 字节"
+            +(result.info.assess?" · 每格 "+result.info.assess.cellPx.toFixed(2)+" px":"")
+            +"）："+result.filename+"；可继续对准下一张，或「⏹ 关闭摄像头」","ok",100);
+        },function(e){
+          camDecoding=false;
+          advice.push("融合推理未收敛，继续采样（"+e.message.slice(0,30)+"）");
+        });
       }
-      var tail=advice.length?"（"+advice.slice(0,2).join("；")+"）"
+      var tail=advice.length?"（"+advice.slice(0,3).join("；")+"）"
         :(locked?"（🟡 已识别到三维码，正在自动拍摄处理）":"（扫描中，尚未发现三维码）");
+      var foresight=est.ver?(" · "+(est.approx?"粗估":"推算")+" V"+est.ver+" "+est.n+"×"+est.n
+        +" 格 / 每格 "+est.cellPx.toFixed(2)+" px / 需 "+est.framesNeeded+" 帧"):"";
       setStatus("📷 扫码 · 第 "+camTries+"/40 帧 · 锐度 "+sh.toFixed(1)
-        +" · 位移 "+shift.toFixed(1)+" · "+frameBuf.length+" 帧缓存 "+tail,"",
+        +" · 位移 "+shift.toFixed(1)+" · "+frameBuf.length+" 帧缓存"+foresight+" "+tail,"",
         Math.min(90,10+camTries*2));
     }
     if(camTries>=40){
-      setStatus("实时识别已暂停（40 帧未命中）。请让三维码占满画面、保持颜色不失真、"
-        +"避免反光与抖动；也可点「📸 拍下并修整」手动重试","err",10);
+      setStatus("实时识别已暂停（40 帧未命中）。"+((typeof est!=='undefined'&&est)?est.advice:"")
+        +" 也可点「📸 拍下并修整」手动重试","err",10);
       $("btnShot").disabled=false;return;
     }
     camTimer=setTimeout(camLoop,380);
@@ -1688,17 +2170,16 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     var frames=frameBuf.slice(-4);frames.push(d);
     setStatus("📸 已拍下，正在 "+frames.length+" 帧修整并推理…","",35);
     setTimeout(function(){
-      try{
-        decodeWith({frames:frames,soft:true});
+      decodeWith({frames:frames,soft:true}).then(function(){
         $("focusDot").style.display="none";$("scanFrame").style.display="none";
         $("camHint").textContent="✅ 已手动拍摄并完成识别";
-      }catch(e){
-        try{
-          decodeWith({soft:true});
+      },function(e){
+        return decodeWith({soft:true}).then(function(){
           setStatus("✅ 手动拍摄识别成功："+result.filename,"ok",100);
-        }
-        catch(e2){ setStatus("识别失败："+e.message+"（请让三维码占满画面、避免反光与抖动再拍一次）","err",0); }
-      }
+        },function(){
+          setStatus("识别失败："+e.message+"（请让三维码占满画面、避免反光与抖动再拍一次）","err",0);
+        });
+      });
     },40);
   }
 
@@ -1739,6 +2220,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
   $("btnShot").onclick=shotOnce;
   $("btnRun").onclick=run;$("btnEnhance").onclick=runEnhance;
   $("btnSave").onclick=save;$("btnCopy").onclick=copy;
+  $("btnZoom").onclick=openZoom;$("btnZoomNew").onclick=openNewTab;
+  $("zoomClose").onclick=closeZoom;$("zoomOpenNew").onclick=openNewTab;
+  $("zoomLayer").addEventListener("click",function(e){ if(e.target===this) closeZoom(); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") closeZoom(); });
   // 网址跳转卡片：立即打开 / 取消倒计时
   $("btnJumpNow").onclick=function(){
     if(jumpTimer){clearInterval(jumpTimer);jumpTimer=null;}
