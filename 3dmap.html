@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CC3D 三维码 · 网页版识别器</title>
+<title>CC3D / QR 双码 · 网页版生成与识别器</title>
 <style>
   :root{--bg:#f5f7fb;--card:#fff;--line:#e3e8f0;--ink:#1c2430;--sub:#6b7688;--blue:#0b57d0;--ok:#0f8a4d;--err:#c62828}
   *{box-sizing:border-box}
@@ -137,6 +137,16 @@
   #btnZoom,#btnZoomNew{padding:4px 11px;font-size:12.5px;white-space:nowrap}
   #previewBox audio{width:100%;margin-top:4px}
   #previewBox video{width:100%;max-height:300px;background:#000;border-radius:6px}
+  .genrow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:10px}
+  .genrow label{font-size:13px;color:var(--sub)}
+  .genrow select,.genrow input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+  .genrow input{width:74px}
+  #genText{height:92px}
+  .genpreview{background:#f0f2f6;border:1px solid var(--line);border-radius:8px;display:none;
+              align-items:center;justify-content:center;padding:10px;margin-top:10px}
+  .genpreview canvas{max-width:100%;max-height:340px;image-rendering:pixelated}
+  .kindtag{display:inline-block;background:#eef4ff;color:var(--blue);border-radius:6px;
+           padding:2px 8px;font-size:12px;margin-left:8px}
   #zoomLayer{position:fixed;inset:0;z-index:9999;display:none;flex-direction:column;
              background:rgba(8,12,20,.93);padding:16px;backdrop-filter:blur(3px)}
   #zoomBar{display:flex;justify-content:space-between;align-items:center;gap:12px;
@@ -157,16 +167,40 @@
 <body>
 <header>
   <h1>🧊 CC3D 三维码 · 网页版识别器</h1>
-  <p>纯前端 · 离线可用 · 图片不上传 · 与 Python 版 cc3d_reader.py 同一套码制与 Reed-Solomon 纠错</p>
+  <p>纯前端 · 离线可用 · 图片不上传 · 二维码/三维码都由你决定 · 自动识别两种码</p>
 </header>
 
 <div class="wrap">
+  <div class="card">
+    <h2>🎨 生成码图 <span class="kindtag">二维码 / 三维码，由你决定</span></h2>
+    <div class="genrow">
+      <label>码制 <select id="genKind">
+        <option value="qr">二维码 QR（黑白 · 手机扫码/加好友通用）</option>
+        <option value="cc3d">三维码 CC3D（彩色 · 大容量/文件）</option>
+      </select></label>
+      <label>纠错 <select id="genEcc">
+        <option>L</option><option selected>M</option><option>Q</option><option>H</option>
+      </select></label>
+      <label id="genCellLab">每格像素 <input id="genCell" type="number" value="8" min="3" max="20"></label>
+    </div>
+    <textarea id="genText" placeholder="输入文本 / 网址 / 名片 / 加好友信息…">https://yuanbao.tencent.com/</textarea>
+    <div class="btns">
+      <button id="btnGenFile">📄 读入文件</button>
+      <input type="file" id="genFile" hidden>
+      <button class="primary" id="btnGen">✨ 生成码图</button>
+      <button id="btnGenDl" disabled>💾 下载 PNG</button>
+      <button id="btnGenScan" disabled>🔍 送去识别</button>
+    </div>
+    <div class="muted" id="genInfo">二维码适合手机扫码/加好友（黑白抗翻拍）；三维码容量大但需要彩色原图与配套识别器。</div>
+    <div class="genpreview" id="genBox"><canvas id="genCv" width="320" height="320"></canvas></div>
+  </div>
+
   <div class="card">
     <h2>① 载入图片</h2>
     <div id="drop">
       <div style="font-size:30px">🖼️</div>
       <p><b>点击选择</b> / 拖入图片 / 直接 Ctrl+V 粘贴截图</p>
-      <p class="muted">支持 PNG、JPG、截图、拍照；可扛旋转、透视、缩放与亮度变化</p>
+      <p class="muted">支持 PNG、JPG、截图、拍照；自动识别黑白二维码 QR 与彩色三维码 CC3D</p>
       <input type="file" id="file" accept="image/*" hidden>
     </div>
     <div class="btns">
@@ -185,9 +219,9 @@
       <canvas id="camOverlay" width="360" height="360"></canvas>
       <div id="scanFrame"><i></i><i></i><i></i><i></i><div id="scanLine"></div></div>
       <div id="focusDot"></div>
-      <div id="camHint">将三维码放入框内，识别到会自动拍摄处理</div>
+      <div id="camHint">将二维码或三维码放入框内，识别到会自动拍摄处理</div>
     </div>
-    <div id="status">请先载入一张 CC3D 三维码图片</div>
+    <div id="status">请先载入一张二维码或三维码图片</div>
     <div class="bar"><i id="bar"></i></div>
   </div>
 
@@ -266,6 +300,16 @@ gz gzip l9）；已压缩容器与高熵媒体（png jpg mp3 mp4 …）原样存
 取景帧走快速定位（约 100 ms），并由版本 → 格数 → 四角边长算出每格像素、所需有效边长与
 所需融合帧数，在自动拍摄前给出「粗估 V13 / 每格 1.50 px / 需 4 帧」等推算；
 特大三维码超出摄像头像素、十分模糊时会及时提示拉近 / 提高有效像素，不做无效硬解。
+【双码制 · 生成由你决定】上方「🎨 生成码图」可切换「二维码 QR（黑白·手机扫码/加好友通用）」
+与「三维码 CC3D（彩色·大容量/文件）」，选纠错等级与每格像素后直接生成、下载 PNG 或送去识别。
+二维码用 byte 模式（UTF-8）、标准 1..40 版本与 L/M/Q/H、8 种 mask、BCH 格式信息纠错、
+RS 分块去交织纠错；与 Python qrcode、zxing-cpp（手机扫码器同源）双向互通，黑白信息在
+翻拍屏幕、模糊、摩尔纹、色偏下仍可还原。三维码网页端也能直接生成（JS 编码器与 Python
+cc3d.py 逐项对齐），可装文件原始字节。
+【自动识别两种码】载入图片、拖放、粘贴、摄像头扫码都先试彩色 CC3D，失败自动切黑白 QR；
+结果区标出「码制」，网址跳转卡片、文件/HTML/Markdown/PDF/音视频预览、进制字节、放大、
+下载还原文件对两种码共用同一条链路。摄像头取景对二维码用轻量 detect 给取景框与黄点，
+识别到即自动拍摄处理，不用按快门。生成器 CLI 用 --kind qr / cc3d，GUI 用「码制」下拉。
 摄像头需在安全上下文（https / localhost）下使用；file:// 若不可用，
 可在本文件夹执行 python -m http.server 8000 后访问 http://localhost:8000/cc3d_web.html。</p>
       </details>
@@ -1318,10 +1362,688 @@ var CC3DWeb = (function () {
   }
 
   return {recognize:recognize,docQuad:docQuad,rectify:rectify,assess:assess,getLayout:getLayout,
-          gridSize:gridSize,VERSIONS:VERSIONS,ECC_LEVELS:ECC_LEVELS,MAGIC:MAGIC};
+          gridSize:gridSize,VERSIONS:VERSIONS,ECC_LEVELS:ECC_LEVELS,MAGIC:MAGIC,
+          // 供同页 QR 模块复用已验证的 GF/RS/定位/单应积木，避免重复实现
+          __int:{gfMul:gfMul,gfDiv:gfDiv,rsDecode:rsDecode,downscale:downscale,unsharp:unsharp,
+                 triView:triView,bilinear:bilinear,homography:homography,mapPoint:mapPoint,
+                 sampleCell:sampleCell,finderHits:finderHits,cluster:cluster,
+                 refineCenters:refineCenters,pickTriangle:pickTriangle,rotView:rotView,
+                 rotMapBack:rotMapBack,median:median}};
 })();
 if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
 </script>
+
+<!-- ============ QR 二维码 / CC3D 三维码 编码与解码核心（纯 JS，复用上方 GF/RS/定位积木）============ -->
+<script id="qr-core">
+/* QR 二维码编码/解码，纯 JS 零依赖，复用 CC3DWeb.__int 的 GF(256)/RS/定位/单应积木。
+   支持版本 1..40、纠错 L/M/Q/H、byte(UTF-8)/numeric/alphanumeric 模式、ECI、8 种 mask、
+   BCH 格式信息纠错、RS 分块去交织纠错。用于「双码」：黑白 QR 抗翻拍，彩色 CC3D 大容量。*/
+var QRWeb = (function () {
+  "use strict";
+  var I = CC3DWeb.__int;
+  var QR_BLOCKS={
+"1L":[[26,19,1]],
+"1M":[[26,16,1]],
+"1Q":[[26,13,1]],
+"1H":[[26,9,1]],
+"2L":[[44,34,1]],
+"2M":[[44,28,1]],
+"2Q":[[44,22,1]],
+"2H":[[44,16,1]],
+"3L":[[70,55,1]],
+"3M":[[70,44,1]],
+"3Q":[[35,17,2]],
+"3H":[[35,13,2]],
+"4L":[[100,80,1]],
+"4M":[[50,32,2]],
+"4Q":[[50,24,2]],
+"4H":[[25,9,4]],
+"5L":[[134,108,1]],
+"5M":[[67,43,2]],
+"5Q":[[33,15,2],[34,16,2]],
+"5H":[[33,11,2],[34,12,2]],
+"6L":[[86,68,2]],
+"6M":[[43,27,4]],
+"6Q":[[43,19,4]],
+"6H":[[43,15,4]],
+"7L":[[98,78,2]],
+"7M":[[49,31,4]],
+"7Q":[[32,14,2],[33,15,4]],
+"7H":[[39,13,4],[40,14,1]],
+"8L":[[121,97,2]],
+"8M":[[60,38,2],[61,39,2]],
+"8Q":[[40,18,4],[41,19,2]],
+"8H":[[40,14,4],[41,15,2]],
+"9L":[[146,116,2]],
+"9M":[[58,36,3],[59,37,2]],
+"9Q":[[36,16,4],[37,17,4]],
+"9H":[[36,12,4],[37,13,4]],
+"10L":[[86,68,2],[87,69,2]],
+"10M":[[69,43,4],[70,44,1]],
+"10Q":[[43,19,6],[44,20,2]],
+"10H":[[43,15,6],[44,16,2]],
+"11L":[[101,81,4]],
+"11M":[[80,50,1],[81,51,4]],
+"11Q":[[50,22,4],[51,23,4]],
+"11H":[[36,12,3],[37,13,8]],
+"12L":[[116,92,2],[117,93,2]],
+"12M":[[58,36,6],[59,37,2]],
+"12Q":[[46,20,4],[47,21,6]],
+"12H":[[42,14,7],[43,15,4]],
+"13L":[[133,107,4]],
+"13M":[[59,37,8],[60,38,1]],
+"13Q":[[44,20,8],[45,21,4]],
+"13H":[[33,11,12],[34,12,4]],
+"14L":[[145,115,3],[146,116,1]],
+"14M":[[64,40,4],[65,41,5]],
+"14Q":[[36,16,11],[37,17,5]],
+"14H":[[36,12,11],[37,13,5]],
+"15L":[[109,87,5],[110,88,1]],
+"15M":[[65,41,5],[66,42,5]],
+"15Q":[[54,24,5],[55,25,7]],
+"15H":[[36,12,11],[37,13,7]],
+"16L":[[122,98,5],[123,99,1]],
+"16M":[[73,45,7],[74,46,3]],
+"16Q":[[43,19,15],[44,20,2]],
+"16H":[[45,15,3],[46,16,13]],
+"17L":[[135,107,1],[136,108,5]],
+"17M":[[74,46,10],[75,47,1]],
+"17Q":[[50,22,1],[51,23,15]],
+"17H":[[42,14,2],[43,15,17]],
+"18L":[[150,120,5],[151,121,1]],
+"18M":[[69,43,9],[70,44,4]],
+"18Q":[[50,22,17],[51,23,1]],
+"18H":[[42,14,2],[43,15,19]],
+"19L":[[141,113,3],[142,114,4]],
+"19M":[[70,44,3],[71,45,11]],
+"19Q":[[47,21,17],[48,22,4]],
+"19H":[[39,13,9],[40,14,16]],
+"20L":[[135,107,3],[136,108,5]],
+"20M":[[67,41,3],[68,42,13]],
+"20Q":[[54,24,15],[55,25,5]],
+"20H":[[43,15,15],[44,16,10]],
+"21L":[[144,116,4],[145,117,4]],
+"21M":[[68,42,17]],
+"21Q":[[50,22,17],[51,23,6]],
+"21H":[[46,16,19],[47,17,6]],
+"22L":[[139,111,2],[140,112,7]],
+"22M":[[74,46,17]],
+"22Q":[[54,24,7],[55,25,16]],
+"22H":[[37,13,34]],
+"23L":[[151,121,4],[152,122,5]],
+"23M":[[75,47,4],[76,48,14]],
+"23Q":[[54,24,11],[55,25,14]],
+"23H":[[45,15,16],[46,16,14]],
+"24L":[[147,117,6],[148,118,4]],
+"24M":[[73,45,6],[74,46,14]],
+"24Q":[[54,24,11],[55,25,16]],
+"24H":[[46,16,30],[47,17,2]],
+"25L":[[132,106,8],[133,107,4]],
+"25M":[[75,47,8],[76,48,13]],
+"25Q":[[54,24,7],[55,25,22]],
+"25H":[[45,15,22],[46,16,13]],
+"26L":[[142,114,10],[143,115,2]],
+"26M":[[74,46,19],[75,47,4]],
+"26Q":[[50,22,28],[51,23,6]],
+"26H":[[46,16,33],[47,17,4]],
+"27L":[[152,122,8],[153,123,4]],
+"27M":[[73,45,22],[74,46,3]],
+"27Q":[[53,23,8],[54,24,26]],
+"27H":[[45,15,12],[46,16,28]],
+"28L":[[147,117,3],[148,118,10]],
+"28M":[[73,45,3],[74,46,23]],
+"28Q":[[54,24,4],[55,25,31]],
+"28H":[[45,15,11],[46,16,31]],
+"29L":[[146,116,7],[147,117,7]],
+"29M":[[73,45,21],[74,46,7]],
+"29Q":[[53,23,1],[54,24,37]],
+"29H":[[45,15,19],[46,16,26]],
+"30L":[[145,115,5],[146,116,10]],
+"30M":[[75,47,19],[76,48,10]],
+"30Q":[[54,24,15],[55,25,25]],
+"30H":[[45,15,23],[46,16,25]],
+"31L":[[145,115,13],[146,116,3]],
+"31M":[[74,46,2],[75,47,29]],
+"31Q":[[54,24,42],[55,25,1]],
+"31H":[[45,15,23],[46,16,28]],
+"32L":[[145,115,17]],
+"32M":[[74,46,10],[75,47,23]],
+"32Q":[[54,24,10],[55,25,35]],
+"32H":[[45,15,19],[46,16,35]],
+"33L":[[145,115,17],[146,116,1]],
+"33M":[[74,46,14],[75,47,21]],
+"33Q":[[54,24,29],[55,25,19]],
+"33H":[[45,15,11],[46,16,46]],
+"34L":[[145,115,13],[146,116,6]],
+"34M":[[74,46,14],[75,47,23]],
+"34Q":[[54,24,44],[55,25,7]],
+"34H":[[46,16,59],[47,17,1]],
+"35L":[[151,121,12],[152,122,7]],
+"35M":[[75,47,12],[76,48,26]],
+"35Q":[[54,24,39],[55,25,14]],
+"35H":[[45,15,22],[46,16,41]],
+"36L":[[151,121,6],[152,122,14]],
+"36M":[[75,47,6],[76,48,34]],
+"36Q":[[54,24,46],[55,25,10]],
+"36H":[[45,15,2],[46,16,64]],
+"37L":[[152,122,17],[153,123,4]],
+"37M":[[74,46,29],[75,47,14]],
+"37Q":[[54,24,49],[55,25,10]],
+"37H":[[45,15,24],[46,16,46]],
+"38L":[[152,122,4],[153,123,18]],
+"38M":[[74,46,13],[75,47,32]],
+"38Q":[[54,24,48],[55,25,14]],
+"38H":[[45,15,42],[46,16,32]],
+"39L":[[147,117,20],[148,118,4]],
+"39M":[[75,47,40],[76,48,7]],
+"39Q":[[54,24,43],[55,25,22]],
+"39H":[[45,15,10],[46,16,67]],
+"40L":[[148,118,19],[149,119,6]],
+"40M":[[75,47,18],[76,48,31]],
+"40Q":[[54,24,34],[55,25,34]],
+"40H":[[45,15,20],[46,16,61]]
+};
+var QR_ALIGN=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]];
+var QR_EC={"L":1,"M":0,"Q":3,"H":2}; var QR_EC_NAME={1:"L",0:"M",3:"Q",2:"H"};
+
+  var EC_NAME = {1:"L",0:"M",3:"Q",2:"H"};
+  var G15 = 0x537, G15_MASK = 0x5412, G18 = 0x1f25;
+
+  function bchDigit(d){ var n=0; while(d){n++;d>>>=1;} return n; }
+  function bchTypeInfo(data){
+    var d=data<<10;
+    while(bchDigit(d)-bchDigit(G15)>=0) d ^= G15 << (bchDigit(d)-bchDigit(G15));
+    return ((data<<10)|d)^G15_MASK;
+  }
+  function bchTypeNumber(ver){
+    var d=ver<<12;
+    while(bchDigit(d)-bchDigit(G18)>=0) d ^= G18 << (bchDigit(d)-bchDigit(G18));
+    return (ver<<12)|d;
+  }
+  function popcnt(x){ var n=0; while(x){n+=x&1;x>>>=1;} return n; }
+  function formatCandidates(){
+    var out=[],ec,m,bits;
+    for(var e=0;e<4;e++){ ec=[1,0,3,2][e];
+      for(m=0;m<8;m++){ bits=bchTypeInfo((ec<<3)|m); out.push({bits:bits,ecc:EC_NAME[ec],mask:m}); }
+    }
+    return out;
+  }
+  var FORMATS = formatCandidates();
+
+  function maskFunc(p,i,j){
+    switch(p){
+      case 0: return (i+j)%2===0;
+      case 1: return i%2===0;
+      case 2: return j%3===0;
+      case 3: return (i+j)%3===0;
+      case 4: return (Math.floor(i/2)+Math.floor(j/3))%2===0;
+      case 5: return (i*j)%2+(i*j)%3===0;
+      case 6: return ((i*j)%2+(i*j)%3)%2===0;
+      default: return ((i*j)%3+(i+j)%2)%2===0;
+    }
+  }
+  function alignCenters(v){ return QR_ALIGN[v-1]||[]; }
+  function isFunction(r,c,n,v){
+    if(r<9&&c<9) return true;                 // 左上 finder + separator + format
+    if(r<9&&c>=n-8) return true;              // 右上
+    if(r>=n-8&&c<9) return true;              // 左下
+    if(r===6||c===6) return true;             // timing
+    if(r===8&&(c<9||c>=n-8)) return true;    // format 横
+    if(c===8&&(r<9||r>=n-8)) return true;    // format 竖
+    var pos=alignCenters(v),i,j;
+    if(v>=7&&((r<6&&c>=n-11&&c<n-8)||(c<6&&r>=n-11&&r<n-8))) return true; // version info
+    for(i=0;i<pos.length;i++) for(j=0;j<pos.length;j++){
+      if((i===0&&j===0)||(i===0&&j===pos.length-1)||(i===pos.length-1&&j===0)) continue;
+      if(Math.abs(r-pos[i])<=2&&Math.abs(c-pos[j])<=2) return true;
+    }
+    return false;
+  }
+  function blocksOf(v,ecc){
+    var spec=QR_BLOCKS[v+ecc],out=[],i,j,k,b;
+    if(!spec) throw new Error("QR 版本/纠错组合无效");
+    for(i=0;i<spec.length;i++){
+      var t=spec[i][0],d=spec[i][1],cnt=spec[i][2];
+      for(j=0;j<cnt;j++){ b={total:t,data:d,ec:t-d,cw:[],dataCw:[]};
+        for(k=0;k<b.data;k++)b.dataCw.push(null);
+        out.push(b);
+      }
+    }
+    return out;
+  }
+  function dataCapacity(v,ecc){
+    var bs=blocksOf(v,ecc),n=0,i;for(i=0;i<bs.length;i++)n+=bs[i].data;return n;
+  }
+
+  // ---------- RS 编码（fcr=0，本原 0x11d，与 CC3D / qrcode 库一致） ----------
+  function expOf(i){ var x=1,k;for(k=0;k<i;k++){x<<=1;if(x&0x100)x^=0x11d;}return x; }
+  function generatorPoly(nsym){
+    var g=[1],i,j,h;
+    for(i=0;i<nsym;i++){
+      h=new Array(g.length+1).fill(0);
+      for(j=0;j<g.length;j++){
+        h[j]^=I.gfMul(g[j],expOf(i));      // 低次项乘 α^i
+        h[j+1]^=g[j];                     // 高次项
+      }
+      g=h;
+    }
+    return g;                              // 高次在前
+  }
+  function rsEncode(data,nsym){
+    var g=generatorPoly(nsym).reverse(),  // generatorPoly 低次在前；长除法需降幂（g[0]=1）
+        out=data.slice().concat(new Array(nsym).fill(0)),i,j,coef;
+    for(i=0;i<data.length;i++){
+      coef=out[i]; if(!coef) continue;
+      for(j=0;j<g.length;j++) out[i+j]^=I.gfMul(g[j],coef);
+    }
+    return out.slice(data.length);
+  }
+
+  // ---------- 位流 ----------
+  function BitWriter(){ this.b=[]; }
+  BitWriter.prototype.put=function(v,n){ for(var i=n-1;i>=0;i--) this.b.push((v>>i)&1); };
+  function bitStreamFor(bytes,v){
+    var w=new BitWriter();
+    // byte 模式；若全为数字/大写字母数字可压缩，但 byte 通用且 UTF-8 友好
+    w.put(4,4);w.put(bytes.length,v<10?8:16);
+    var i;for(i=0;i<bytes.length;i++)w.put(bytes[i],8);
+    var cap=dataCapacity(v,"M")*8;                    // 占位，下方按所选 ecc 重算
+    return w;
+  }
+  function makeCodewords(bytes,v,ecc){
+    var w=new BitWriter();w.put(4,4);w.put(bytes.length,v<10?8:16);
+    var i;for(i=0;i<bytes.length;i++)w.put(bytes[i],8);
+    var cap=dataCapacity(v,ecc)*8;
+    for(i=0;i<4&&w.b.length<cap;i++)w.put(0,1);
+    while(w.b.length%8)w.put(0,1);
+    var cw=[],j,x;
+    for(i=0;i<w.b.length;i+=8){x=0;for(j=0;j<8;j++)x=(x<<1)|w.b[i+j];cw.push(x);}
+    var pads=[0xec,0x11],k=0,cap=dataCapacity(v,ecc);
+    cw=cw.slice(0,cap);
+    while(cw.length<cap){cw.push(pads[k%2]);k++;}
+    return cw;
+  }
+  function interleave(blocks){
+    var stream=[],maxD=0,maxE=0,i,j,b;
+    for(i=0;i<blocks.length;i++){
+      b=blocks[i];b.cw=b.dataCw.concat(rsEncode(b.dataCw,b.ec));
+      maxD=Math.max(maxD,b.data);maxE=Math.max(maxE,b.ec);
+    }
+    for(i=0;i<maxD;i++)for(j=0;j<blocks.length;j++)if(i<blocks[j].data)stream.push(blocks[j].cw[i]);
+    for(i=0;i<maxE;i++)for(j=0;j<blocks.length;j++)stream.push(blocks[j].cw[blocks[j].data+i]);
+    return stream;
+  }
+  function deinterleave(stream,v,ecc){
+    var bs=blocksOf(v,ecc),i,j,b,ptr=0,maxD=0,maxE=0;
+    for(i=0;i<bs.length;i++){maxD=Math.max(maxD,bs[i].data);maxE=Math.max(maxE,bs[i].ec);
+      bs[i].cw=new Array(bs[i].total).fill(0);}
+    for(i=0;i<maxD;i++)for(j=0;j<bs.length;j++)if(i<bs[j].data){bs[j].cw[i]=stream[ptr++];}
+    for(i=0;i<maxE;i++)for(j=0;j<bs.length;j++){bs[j].cw[bs[j].data+i]=stream[ptr++];}
+    var out=[],corrected=0,r;
+    for(j=0;j<bs.length;j++){
+      b=bs[j];
+      try{ r=I.rsDecode(Uint8Array.from(b.cw),b.ec); }
+      catch(e){ throw new Error("QR RS 纠错失败："+e.message); }
+      corrected+=r.corrected;
+      for(i=0;i<b.data;i++)out.push(r.data[i]);
+    }
+    return {cw:out,corrected:corrected};
+  }
+
+  // ---------- 矩阵构造 ----------
+  function buildMatrix(stream,v,ecc,mask){
+    var n=4*v+17,m=[],r,c,i,j,pos=alignCenters(v);
+    for(r=0;r<n;r++){m.push(new Array(n).fill(null));}
+    // 标准 7×7 回字：黑外环(d=3) + 白环(d=2) + 3×3 黑芯(d<=1)，外侧 separator 白
+    function putFinder(rr,cc){
+      var a,b,d;
+      for(a=-1;a<=7;a++)for(b=-1;b<=7;b++){
+        var y=rr+a,x=cc+b;if(y<0||x<0||y>=n||x>=n)continue;
+        if(a<0||a>6||b<0||b>6){m[y][x]=false;continue;}
+        d=Math.max(Math.abs(a-3),Math.abs(b-3));
+        m[y][x]=(d!==2);
+      }
+    }
+    putFinder(0,0);putFinder(0,n-7);putFinder(n-7,0);
+    // timing
+    for(i=8;i<n-8;i++){if(m[6][i]===null)m[6][i]=(i%2===0);if(m[i][6]===null)m[i][6]=(i%2===0);}
+    // alignment
+    for(i=0;i<pos.length;i++)for(j=0;j<pos.length;j++){
+      if((i===0&&j===0)||(i===0&&j===pos.length-1)||(i===pos.length-1&&j===0))continue;
+      var pr=pos[i],pc=pos[j],a,b,d;
+      for(a=-2;a<=2;a++)for(b=-2;b<=2;b++){
+        d=Math.max(Math.abs(a),Math.abs(b));
+        if(m[pr+a][pc+b]===null)m[pr+a][pc+b]=(d===2||d===0);
+      }
+    }
+    // dark module + format/version 占位
+    m[n-8][8]=true;
+    var bits=bchTypeInfo((QR_EC[ecc]<<3)|mask);
+    for(i=0;i<15;i++){
+      var mod=((bits>>i)&1)===1;
+      if(i<6)m[i][8]=mod;else if(i<8)m[i+1][8]=mod;else m[n-15+i][8]=mod;
+      if(i<8)m[8][n-i-1]=mod;else if(i<9)m[8][15-i]=mod;else m[8][15-i-1]=mod;
+    }
+    if(v>=7){
+      var vb=bchTypeNumber(v);
+      for(i=0;i<18;i++){
+        var q=((vb>>i)&1)===1;
+        m[Math.floor(i/3)][i%3+n-8-3]=q;m[i%3+n-8-3][Math.floor(i/3)]=q;
+      }
+    }
+    // 数据映射
+    var inc=-1,row=n-1,bitIndex=7,byteIndex=0;
+    for(c=n-1;c>0;c-=2){
+      var col=c<=6?c-1:c;          // 不修改循环变量 c，否则 c-=2 会基于已减值跳列
+      while(true){
+        for(j=0;j<2;j++){
+          var cc=col-j;
+          if(m[row][cc]===null){
+            var dark=false;
+            if(byteIndex<stream.length)dark=((stream[byteIndex]>>bitIndex)&1)===1;
+            if(maskFunc(mask,row,cc))dark=!dark;
+            m[row][cc]=dark;bitIndex--;
+            if(bitIndex===-1){byteIndex++;bitIndex=7;}
+          }
+        }
+        row+=inc;
+        if(row<0||row>=n){row-=inc;inc=-inc;break;}
+      }
+    }
+    return m;
+  }
+  function lostPoint(m){
+    var n=m.length,r,c,score=0,i,j,dark,run,last;
+    for(r=0;r<n;r++){last=null;run=0;
+      for(c=0;c<=n;c++){
+        dark=c<n?m[r][c]:null;
+        if(dark===last)run++;else{if(run>=5)score+=3+(run-5);last=dark;run=1;}
+      }}
+    for(c=0;c<n;c++){last=null;run=0;
+      for(r=0;r<=n;r++){
+        dark=r<n?m[r][c]:null;
+        if(dark===last)run++;else{if(run>=5)score+=3+(run-5);last=dark;run=1;}
+      }}
+    for(r=0;r<n-1;r++)for(c=0;c<n-1;c++){
+      var a=m[r][c];if(a===m[r][c+1]&&a===m[r+1][c]&&a===m[r+1][c+1])score+=3;}
+    for(r=0;r<n;r++)for(c=0;c<n-10;c++){
+      var p=[m[r][c],m[r][c+1],m[r][c+2],m[r][c+3],m[r][c+4],m[r][c+5],
+             m[r][c+6],m[r][c+7],m[r][c+8],m[r][c+9],m[r][c+10]];
+      if(p[0]&&!p[1]&&p[2]&&p[3]&&p[4]&&!p[5]&&p[6]&&!p[7]&&!p[8]&&!p[9]&&!p[10])score+=40;
+      if(!p[0]&&!p[1]&&!p[2]&&!p[3]&&p[4]&&!p[5]&&p[6]&&p[7]&&p[8]&&!p[9]&&p[10])score+=40;
+    }
+    for(c=0;c<n;c++)for(r=0;r<n-10;r++){
+      var q=[m[r][c],m[r+1][c],m[r+2][c],m[r+3][c],m[r+4][c],m[r+5][c],
+             m[r+6][c],m[r+7][c],m[r+8][c],m[r+9][c],m[r+10][c]];
+      if(q[0]&&!q[1]&&q[2]&&q[3]&&q[4]&&!q[5]&&q[6]&&!q[7]&&!q[8]&&!q[9]&&!q[10])score+=40;
+      if(!q[0]&&!q[1]&&!q[2]&&!q[3]&&q[4]&&!q[5]&&q[6]&&q[7]&&q[8]&&!q[9]&&q[10])score+=40;
+    }
+    var cnt=0;for(r=0;r<n;r++)for(c=0;c<n;c++)if(m[r][c])cnt++;
+    score+=10*Math.floor(Math.abs(cnt*100/(n*n)-50)/5);
+    return score;
+  }
+
+  /** 生成 QR（byte 模式 / UTF-8）；返回 {data:RGBA,width,height,ver,ecc,mask}。 */
+  function encode(text,opt){
+    opt=opt||{};var ecc=opt.ecc||"M",box=opt.box||8,quiet=opt.quiet==null?4:opt.quiet;
+    var bytes=Array.from(new TextEncoder().encode(text)),v=1;
+    while(v<=40&&bytes.length+ (v<10?3:4) >dataCapacity(v,ecc))v++;
+    if(v>40)throw new Error("内容过长，超出 QR v40/"+ecc+" 容量");
+    var cw=makeCodewords(bytes,v,ecc),stream=interleave(blocksOfFilled(cw,v,ecc)),
+        best=null,bestScore=1e18,p,m,s;
+    for(p=0;p<8;p++){
+      m=buildMatrix(stream,v,ecc,p);s=lostPoint(m);
+      if(s<bestScore){bestScore=s;best={m:m,mask:p};}
+    }
+    var n=best.m.length,N=(n+2*quiet)*box,d=new Uint8ClampedArray(N*N*4),x,y,r,c,val;
+    for(y=0;y<N;y++)for(x=0;x<N;x++){
+      r=Math.floor(y/box)-quiet;c=Math.floor(x/box)-quiet;
+      val=(r>=0&&c>=0&&r<n&&c<n&&best.m[r][c])?0:255;
+      var o=(y*N+x)*4;d[o]=d[o+1]=d[o+2]=val;d[o+3]=255;
+    }
+    return {data:d,width:N,height:N,ver:v,ecc:ecc,mask:best.mask,n:n};
+  }
+  function blocksOfFilled(cw,v,ecc){
+    var bs=blocksOf(v,ecc),i=0,j,b;
+    for(j=0;j<bs.length;j++){b=bs[j];b.dataCw=cw.slice(i,i+b.data);i+=b.data;}
+    return bs;
+  }
+
+  // ---------- 解码 ----------
+  function toTri(img){
+    // QR 只需黑白二值；用三值化再折叠灰色（避免彩色 CC3D 误入）
+    var T=I.triView(img),b=new Uint8Array(T.w*T.h),i;
+    for(i=0;i<b.length;i++)b[i]=T.tri[i]===1?1:0;
+    return {w:T.w,h:T.h,tri:Int8Array.from(b),black:b};
+  }
+  function locate(T){
+    var hits=I.finderHits(T),unit=hits.unit,i;
+    if(unit<=0) throw new Error("未检测到 QR 定位符");
+    var cl=I.cluster(hits.rows.concat(hits.cols),Math.max(4,unit*5)),
+        rf=I.refineCenters(T,cl,unit),pts=rf.length>=3?rf:cl.map(function(c){return [c[0],c[1],0];}),
+        picked=I.pickTriangle(pts);
+    if(!picked) throw new Error("QR 定位符不足 3 个");
+    var P=picked.map(function(p){return [p[0],p[1]];}),
+        d=[Math.hypot(P[1][0]-P[2][0],P[1][1]-P[2][1]),
+           Math.hypot(P[0][0]-P[2][0],P[0][1]-P[2][1]),
+           Math.hypot(P[0][0]-P[1][0],P[0][1]-P[1][1])],
+        ai=d.indexOf(Math.max.apply(null,d)),A=P[ai],rest=[];
+    for(i=0;i<3;i++)if(i!==ai)rest.push(P[i]);
+    // A = 左上（直角）；其余按 x 大者右上、y 大者左下
+    var TR=rest[0][0]>rest[1][0]?rest[0]:rest[1],BL=TR===rest[0]?rest[1]:rest[0];
+    if(BL[1]<TR[1]){var t=TR;TR=BL;BL=t;}
+    var BR=[TR[0]+BL[0]-A[0],TR[1]+BL[1]-A[1]];
+    return {src:[A,TR,BL,BR],unit:unit,hits:hits.rows.length+hits.cols.length};
+  }
+  function readFormat(m,n){
+    var a=0,b=0,i;
+    for(i=0;i<15;i++)a|=((m[i<6?i:(i<8?i+1:n-15+i)][8]?1:0)<<i);
+    for(i=0;i<15;i++){
+      var c=i<8?n-i-1:(i<9?15-i:15-i-1);
+      b|=((m[8][c]?1:0)<<i);
+    }
+    var best=null,bd=1e9,j,d;
+    for(j=0;j<FORMATS.length;j++){
+      d=popcnt(a^FORMATS[j].bits)+popcnt(b^FORMATS[j].bits);
+      if(d<bd){bd=d;best=FORMATS[j];}
+    }
+    if(bd>6) throw new Error("QR 格式信息校验失败（可能不是 QR 码或定位不准）");
+    return best;
+  }
+  function readBits(m,n,v,ecc,mask){
+    var bits=[],inc=-1,row=n-1,c,i,j,cc;
+    for(c=n-1;c>0;c-=2){
+      var col=c<=6?c-1:c;
+      while(true){
+        for(j=0;j<2;j++){
+          cc=col-j;
+          if(!isFunction(row,cc,n,v)) bits.push((m[row][cc]?1:0)^(maskFunc(mask,row,cc)?1:0));
+        }
+        row+=inc;
+        if(row<0||row>=n){row-=inc;inc=-inc;break;}
+      }
+    }
+    var cw=[],k,x;
+    for(i=0;i+8<=bits.length;i+=8){x=0;for(k=0;k<8;k++)x=(x<<1)|bits[i+k];cw.push(x);}
+    return cw;
+  }
+  function parseBitStream(cw,ver){
+    var bits=[],i,j,x;
+    for(i=0;i<cw.length;i++)for(j=7;j>=0;j--)bits.push((cw[i]>>j)&1);
+    var p=0;
+    function take(k){var v=0,i;for(i=0;i<k;i++){v=(v<<1)|(bits[p++]||0);}return v;}
+    var out=[],eci=null,mode,len,ALPHA="0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:";
+    while(p+4<=bits.length){
+      mode=take(4);if(mode===0)break;
+      if(mode===7){var e=take(8);if((e&0x80)&&p+8<=bits.length)eci=((e&0x3f)<<8)|take(8);
+        else if((e&0xc0)===0xc0&&p+16<=bits.length)eci=((e&0x1f)<<16)|take(16);else eci=e;continue;}
+      if(mode===1||mode===2||mode===4){
+        // 标准长度位数：numeric 10/12/14，alnum 9/11/13，byte 8/16
+        var group=ver<10?0:(ver<27?1:2),
+            lb=mode===1?[10,12,14][group]:mode===2?[9,11,13][group]:[8,16,16][group],
+            cand=[lb],ci,ok=false;
+        for(ci=0;ci<cand.length&&!ok;ci++){
+          var save=p;len=take(cand[ci]);
+          if(len<0||len>20000||p+len*(mode===4?8:mode===1?4:6)>bits.length+8){p=save;continue;}
+          try{
+            var buf=[],cnt=len;
+            if(mode===4){for(var z=0;z<cnt;z++)buf.push(take(8));}
+            else if(mode===1){while(cnt>=3){var t=take(10);buf.push(48+Math.floor(t/100),48+Math.floor(t/10)%10,48+t%10);cnt-=3;}
+              if(cnt===2){t=take(7);buf.push(48+Math.floor(t/10),48+t%10);}else if(cnt===1){t=take(4);buf.push(48+t);}}
+            else {while(cnt>=2){var t2=take(11);buf.push(ALPHA.charCodeAt(Math.floor(t2/45)),ALPHA.charCodeAt(t2%45));cnt-=2;}
+              if(cnt===1)buf.push(ALPHA.charCodeAt(take(6)));}
+            out=out.concat(buf);ok=true;
+          }catch(e){p=save;}
+        }
+        if(!ok)break;
+      }else break;
+    }
+    return {bytes:Uint8Array.from(out),eci:eci};
+  }
+  function decodeText(bytes,eci){
+    try{return new TextDecoder("utf-8",{fatal:true}).decode(bytes);}
+    catch(e){
+      var s="",u=bytes,i;for(i=0;i<u.length;i++)s+=String.fromCharCode(u[i]);return s;
+    }
+  }
+  /** 解码 QR：img={data:RGBA,width,height}；返回 {text,bytes,info}。 */
+  function decode(img){
+    var base=I.downscale(img,2400),T=toTri(base),f=locate(T),unit=f.unit,
+        // 版本由两直角边长度 / 模块尺寸估计
+        d1=Math.hypot(f.src[1][0]-f.src[0][0],f.src[1][1]-f.src[0][1]),
+        d2=Math.hypot(f.src[2][0]-f.src[0][0],f.src[2][1]-f.src[0][1]),
+        nEst=(d1+d2)/2/unit+7,v=Math.round((nEst-17)/4);
+    if(v<1)v=1;if(v>40)v=40;
+    var attempts=[v,v-1,v+1,v-2,v+2],seen={},last=null,k,ver,n,h,m,pts,fmt,cw,de,parsed,text;
+    for(k=0;k<attempts.length;k++){
+      ver=attempts[k];if(ver<1||ver>40||seen[ver])continue;seen[ver]=1;
+      n=4*ver+17;
+      try{
+        // 四个定位点对应格坐标 3.5 与 n-3.5（finder 中心），不是 0 与 n
+        h=I.homography([[3.5,3.5],[n-3.5,3.5],[3.5,n-3.5],[n-3.5,n-3.5]],f.src);
+        m=[];var r,c,p,g,vals=[],lo=255,hi=0;
+        for(r=0;r<n;r++){m.push(new Array(n));}
+        for(r=0;r<n;r++)for(c=0;c<n;c++){
+          p=I.mapPoint(h,c+0.5,r+0.5);
+          g=I.bilinear(base,p[0],p[1]);m[r][c]=[g[0],g[1],g[2]];
+          var y=(g[0]*299+g[1]*587+g[2]*114)/1000;vals.push(y);
+          if(y<lo)lo=y;if(y>hi)hi=y;
+        }
+        // Otsu 阈值（黑白双峰）
+        var hist=new Array(256).fill(0),i;
+        for(i=0;i<vals.length;i++)hist[Math.max(0,Math.min(255,Math.round(vals[i])))]++;
+        var sum=0;for(i=0;i<256;i++)sum+=i*hist[i];
+        var wB=0,wF=0,sumB=0,best=0,th=127,total=vals.length;
+        for(i=0;i<256;i++){
+          wB+=hist[i];if(!wB)continue;wF=total-wB;if(!wF)break;
+          sumB+=i*hist[i];var mB=sumB/wB,mF=(sum-sumB)/wF,bet=wB*wF*(mB-mF)*(mB-mF);
+          if(bet>best){best=bet;th=i;}
+        }
+        for(r=0;r<n;r++)for(c=0;c<n;c++){
+          g=m[r][c];m[r][c]=((g[0]*299+g[1]*587+g[2]*114)/1000)<=th;
+        }
+        fmt=readFormat(m,n);
+        cw=readBits(m,n,ver,fmt.ecc,fmt.mask);
+        de=deinterleave(cw,ver,fmt.ecc);
+        parsed=parseBitStream(de.cw,ver);
+        if(!parsed.bytes.length) throw new Error("QR 位流为空");
+        text=decodeText(parsed.bytes,parsed.eci);
+        return {text:text,bytes:parsed.bytes,info:{ver:ver,ecc:fmt.ecc,mask:fmt.mask,
+                unit:unit,n:n,corrected:de.corrected,hits:f.hits,eci:parsed.eci}};
+      }catch(e){last=e;}
+    }
+    throw last||new Error("QR 解码失败");
+  }
+
+
+  // ---------- CC3D 三维码编码器（与 cc3d.py 的 render 逐项对齐）----------
+  /** 把码字流按 MSB-first 展开成每格 3 bit 的颜色索引。 */
+  function bytesToIndices(stream,count){
+    var idx=[],i,j,v;
+    for(i=0;i<stream.length;i++){
+      v=stream[i];
+      for(j=7;j>=0;j--) idx.push((v>>j)&1);
+    }
+    var out=new Uint8Array(count),k=0,t=0;
+    for(i=0;i+2<idx.length&&k<count;i+=3){out[k++]=(idx[i]<<2)|(idx[i+1]<<1)|idx[i+2];}
+    while(k<count){ t=(t*1103515245+12345)&0x7fffffff; out[k++]=t&7; }
+    return out;
+  }
+  /** 生成 CC3D 彩色三维码：payload 为字节数组；返回 {data:RGBA,width,height,ver,ecc,n}。 */
+  function encode3d(payload,opt){
+    opt=opt||{};var ecc=(opt.ecc||"M").toUpperCase(),cell=opt.cell||6,q=4,
+        P=payload instanceof Uint8Array?payload:Uint8Array.from(payload),
+        lay=null,v,core=CC3DWeb;
+    for(v=1;v<=16;v++){
+      var L=core.getLayout(v,ecc);
+      if(L.capacity>=P.length){lay=L;break;}
+    }
+    if(!lay) throw new Error("内容 "+P.length+" B 超出 V16/"+ecc+" 容量");
+    var n=lay.n,idxE=core.ECC_LEVELS.indexOf(ecc),
+        chk=((lay.ver-1)*3+idxE*7+5)&0xF,
+        fmt=((lay.ver-1)<<8)|(idxE<<4)|chk;
+    // header = "CC3D" + ver + eccIdx + 4B 长度
+    var msg=new Uint8Array(lay.k),h=0;
+    var magic=[0x43,0x43,0x33,0x44];
+    for(h=0;h<4;h++)msg[h]=magic[h];
+    msg[4]=lay.ver;msg[5]=idxE;
+    var ln=P.length;msg[6]=(ln>>>24)&255;msg[7]=(ln>>>16)&255;msg[8]=(ln>>>8)&255;msg[9]=ln&255;
+    msg.set(P,10);
+    var seed=0x9e3779b9,i;
+    for(i=10+P.length;i<lay.k;i++){seed=(seed*1664525+1013904223)>>>0;msg[i]=seed&255;}
+    // 分块 RS + 交织
+    var blen=lay.block_data+lay.block_nsym,blocks=[],j,b,d,ec;
+    for(j=0;j<lay.nblocks;j++){
+      d=Array.from(msg.slice(j*lay.block_data,(j+1)*lay.block_data));
+      ec=rsEncode(d,lay.block_nsym);
+      blocks.push(d.concat(ec));
+    }
+    var stream=new Uint8Array(lay.nblocks*blen);
+    for(i=0;i<blen;i++)for(j=0;j<lay.nblocks;j++)stream[i*lay.nblocks+j]=blocks[j][i];
+    var idx=bytesToIndices(stream,lay.data_cells);
+    var grid=new Uint8Array(n*n).fill(7),k;
+    for(k=0;k<lay.data_pos.length;k++)grid[lay.data_pos[k]]=idx[k];
+    // 三个 7×7 回字（d=3 或 <=1 黑，d=2 白）
+    function finder(r0,c0){
+      var a,bb,d;
+      for(a=0;a<7;a++)for(bb=0;bb<7;bb++){
+        d=Math.max(Math.abs(a-3),Math.abs(bb-3));
+        grid[(r0+a)*n+c0+bb]=(d===3||d<=1)?0:7;
+      }
+    }
+    finder(0,0);finder(0,n-7);finder(n-7,0);
+    // 右下 5×5 对齐符
+    for(i=0;i<5;i++)for(j=0;j<5;j++){
+      var dd=Math.max(Math.abs(i-2),Math.abs(j-2));
+      grid[(n-5+i)*n+(n-5+j)]=(dd===2||dd===0)?0:7;
+    }
+    // 格式条 21 bit → 7 格 × 3 bit，顶行与左列各一份
+    var fb=[];for(i=20;i>=0;i--)fb.push((fmt>>i)&1);
+    var fi=[];for(i=0;i<21;i+=3)fi.push((fb[i]<<2)|(fb[i+1]<<1)|fb[i+2]);
+    for(k=0;k<7;k++){grid[9+k]=fi[k];grid[(9+k)*n]=fi[k];}
+    // 渲染：idx 位 1 → 该通道 0，位 0 → 255
+    var total=(n+2*q)*cell,N=total,data=new Uint8ClampedArray(N*N*4),o,y,x,r,c,val;
+    for(y=0;y<N;y++)for(x=0;x<N;x++){
+      r=Math.floor(y/cell)-q;c=Math.floor(x/cell)-q;
+      val=(r>=0&&c>=0&&r<n&&c<n)?grid[r*n+c]:7;
+      o=(y*N+x)*4;
+      // 与 Python PALETTE 一致：位 1 → 该通道 255（亮），位 0 → 0（暗）
+      data[o]=(val&4)?255:0;data[o+1]=(val&2)?255:0;data[o+2]=(val&1)?255:0;data[o+3]=255;
+    }
+    return {data:data,width:N,height:N,ver:lay.ver,ecc:ecc,n:n,capacity:lay.capacity,cell:cell};
+  }
+
+  /** 轻量检测：只定位回字并给出近似四角，供摄像头取景框/黄点用（不解码）。 */
+  function detect(img){
+    var T=toTri(img),f=locate(T),s=f.unit*3.5,A=f.src[0],TR=f.src[1],BL=f.src[2];
+    return {src:f.src,unit:f.unit,hits:f.hits,
+            quad:[[A[0]-s,A[1]-s],[TR[0]+s,TR[1]-s],[A[0]-s,BL[1]+s],[TR[0]+s,BL[1]+s]],
+            center:[(A[0]+TR[0])/2,(A[1]+BL[1])/2]};
+  }
+  return {encode:encode,decode:decode,detect:detect,encode3d:encode3d,dataCapacity:dataCapacity};
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = QRWeb;
+</script>
+
 
 <!-- ============ 界面逻辑 ============ -->
 <script>
@@ -1574,36 +2296,52 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
   }
 
   // ---------- 识别 / 结果 / 自动分流 ----------
-  /** 识别 → 解封装/自动解压 → 分流；返回 Promise（解压是异步流）。 */
+  /** 双码自动识别：先试彩色 CC3D 三维码，失败自动切黑白 QR 二维码；
+   *  解封装 / 自动解压 / 网址跳转 / 文件预览 / 下载对两种码共用同一条链路。 */
   function decodeWith(opts){
-    var r;
-    try{ r=core.recognize(opts.frames?opts.frames[0]:imgData,opts); }
-    catch(e){ return Promise.reject(e); }
-    return unpackPayload(r.payload).then(function(un){
+    var img=opts.frames?opts.frames[0]:imgData,r=null,e3=null,payload,info,clean=null,
+        codeKind="cc3d";
+    if(!opts.qrFirst){
+      try{ r=core.recognize(img,opts); payload=r.payload;info=r.info;clean=r.clean||null; }
+      catch(e){ e3=e; }
+    }else e3=new Error("二维码快速通道");
+    if(!r){
+      try{
+        var qr=QRWeb.decode(img);
+        payload=new TextEncoder().encode(qr.text);codeKind="qr";
+        info={ver:qr.info.ver,ecc:qr.info.ecc,n:qr.info.n,corrected:qr.info.corrected,
+              capacity:QRWeb.dataCapacity(qr.info.ver,qr.info.ecc),hits:qr.info.hits,
+              unit:qr.info.unit,mode:"qr",frames:1,eci:qr.info.eci};
+      }catch(e){ return Promise.reject(e3||e); }
+    }
+    return unpackPayload(payload).then(function(un){
       var sk=sniff(un.name,un.data);
-      result={payload:r.payload,info:r.info,name:un.name,data:un.data,meta:un.meta,
-              filename:sk.name,kind:sk.kind,note:sk.note||"",original:sk.original};
-      cleanImg=r.clean||null;
+      result={payload:payload,info:info,name:un.name,data:un.data,meta:un.meta,
+              filename:sk.name,kind:sk.kind,note:sk.note||"",original:sk.original,
+              codeKind:codeKind};
+      cleanImg=clean;
       autoShot=!!(opts&&opts.frames&&opts.frames.length>1);
       showResult();autoAction();return true;
     });
   }
   function showResult(){
-    var info=result.info,lay=core.getLayout(info.ver,info.ecc),data=result.data;
+    var info=result.info,isQR=result.codeKind==="qr",
+        lay=isQR?null:core.getLayout(info.ver,info.ecc),data=result.data;
     var cells=[
+      ["码制",isQR?"二维码 QR（黑白）":"三维码 CC3D（彩色）"],
       ["版本 / 纠错","V"+info.ver+" / "+info.ecc],
       ["网格",info.n+"×"+info.n+" 格"],
       ["内容类型",result.kind],["还原文件名",result.filename],
       ["原文件名",result.original||"无（按内容嗅探）"],
       ["载荷",result.payload.length+" B"],["还原",data.length+" B"],
-      ["本级容量",info.capacity+" B"],["RS 纠正",info.corrected+" 字节"]
+      [isQR?"码字容量":"本级容量",info.capacity+" B"],["RS 纠正",info.corrected+" 字节"]
     ];
     if(info.mode==="doc") cells.push(
       ["识别模式","文档模式"],["融合帧数",info.frames+" 帧"],
       ["模糊可疑格",info.suspect+" 格"],["擦除推理",info.erasures+" 字节"]);
     if(autoShot) cells.push(["拍摄方式","自动拍摄"]);
-    cells.push(["每块可纠",lay.error_budget+" 字节"],["定位命中",info.hits+" 点"],
-               ["模块尺度",info.unit.toFixed(2)+" px"]);
+    cells.push(["每块可纠",isQR?"按 QR 分块":lay.error_budget+" 字节"],
+               ["定位命中",info.hits+" 点"],["模块尺度",info.unit.toFixed(2)+" px"]);
     $("kv").innerHTML=cells.map(function(p){
       return "<div><span>"+p[0]+"</span><b>"+p[1]+"</b></div>";}).join("");
     if(result.meta&&result.meta.note) $("kv").insertAdjacentHTML("beforeend",
@@ -1622,7 +2360,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     $("btnSave").disabled=false;$("btnCopy").disabled=false;
     setupBases();setupModes();showClean();
     var extra=info.mode==="doc"?` · 文档模式 ${info.frames} 帧 / 推理 ${info.erasures} 字节`: "";
-    setStatus("✅ 识别成功：V"+info.ver+"/"+info.ecc+" · 类型 "+result.kind+" · "
+    setStatus("✅ "+(isQR?"二维码":"三维码")+"识别成功：V"+info.ver+"/"+info.ecc+" · 类型 "+result.kind+" · "
       +"还原 "+data.length+" B（"+result.filename+"）· RS 纠正 "+info.corrected+" 字节"+extra,"ok",100);
   }
   /** 结果自动分流：网址倒计时跳转，其余直接开对应预览模式。 */
@@ -2006,7 +2744,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     if(!quad||quad.length!==4){
       dot.style.display="none";sf.style.display="block";
       $("scanLine").style.display="block";
-      hint.textContent="将三维码放入框内，识别到会自动拍摄处理";
+      hint.textContent="将二维码或三维码放入框内，识别到会自动拍摄处理";
       return;
     }
     var cw=v.clientWidth||360,ch=v.clientHeight||360,
@@ -2084,12 +2822,17 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     camTries++;
     var d=grabFrame(), advice=[];
     if(d){
-      var doc=null,q=null,locked=false,est=null;
+      var doc=null,q=null,locked=false,est=null,qrLocked=false;
       try{
         doc=core.docQuad(d,true);
         q=doc.quad||doc.approx;locked=!!doc.quad;
         if(!locked) advice.push("格式条未锁定，保持画面稳定");
-      }catch(e){ advice.push("尚未找到文档边界，请让三维码占满画面"); }
+      }catch(e){ advice.push("尚未找到文档边界，请让码图占满画面"); }
+      // 黑白二维码：用轻量 detect 给取景框与黄点，不必等 CC3D 金字塔
+      if(!locked){
+        try{ var qd=QRWeb.detect(d); q=qd.quad; locked=true; qrLocked=true; }
+        catch(e){}
+      }
       // 及时推算：每帧都由格数/四角边长算可行性，不必等到按快门
       est=core.assess(d,doc);
       frameBuf.push(d);if(frameBuf.length>est.framesNeeded) frameBuf.shift();
@@ -2106,15 +2849,16 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
       // 已锁定 + 稳定 + 攒够推算帧数 → 自动拍摄（多帧融合 + 修整推理），无需手动按快门
       if(locked&&shift<=8&&frameBuf.length>=needFrames&&!camDecoding){
         camDecoding=true;
-        decodeWith({frames:frameBuf.slice(),soft:true}).then(function(){
+        (qrLocked?decodeWith({qrFirst:true,frames:[d]}):decodeWith({frames:frameBuf.slice(),soft:true})).then(function(){
           camDecoding=false;
           if(!camRunning) return;
           showImage($("video"));
           pauseCamLoop();
           showFocusDot(q,d.width,d.height,true);       // 黄点转绿：自动拍摄完成
-          setStatus("✅ 实时识别成功 · 已自动拍摄（第 "+camTries+" 帧 · "+result.info.frames
-            +" 帧融合 · 推理 "+result.info.erasures+" 字节"
-            +(result.info.assess?" · 每格 "+result.info.assess.cellPx.toFixed(2)+" px":"")
+          var ti=result.codeKind==="qr"?"二维码 QR · 黑白抗翻拍"
+            :result.info.frames+" 帧融合 · 推理 "+result.info.erasures+" 字节"
+             +(result.info.assess?" · 每格 "+result.info.assess.cellPx.toFixed(2)+" px":"");
+          setStatus("✅ 实时识别成功 · 已自动拍摄（第 "+camTries+" 帧 · "+ti
             +"）："+result.filename+"；可继续对准下一张，或「⏹ 关闭摄像头」","ok",100);
         },function(e){
           camDecoding=false;
@@ -2122,7 +2866,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
         });
       }
       var tail=advice.length?"（"+advice.slice(0,3).join("；")+"）"
-        :(locked?"（🟡 已识别到三维码，正在自动拍摄处理）":"（扫描中，尚未发现三维码）");
+        :(qrLocked?"（🟡 已识别到二维码，正在自动拍摄处理）"
+          :locked?"（🟡 已识别到三维码，正在自动拍摄处理）":"（扫描中，尚未发现码图）");
       var foresight=est.ver?(" · "+(est.approx?"粗估":"推算")+" V"+est.ver+" "+est.n+"×"+est.n
         +" 格 / 每格 "+est.cellPx.toFixed(2)+" px / 需 "+est.framesNeeded+" 帧"):"";
       setStatus("📷 扫码 · 第 "+camTries+"/40 帧 · 锐度 "+sh.toFixed(1)
@@ -2148,7 +2893,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
       $("btnCam").textContent="⏹ 关闭摄像头";$("btnShot").disabled=false;
       $("scanFrame").style.display="block";$("scanLine").style.display="block";
       $("focusDot").style.display="none";
-      $("camHint").textContent="将三维码放入框内，识别到会自动拍摄处理";
+      $("camHint").textContent="将二维码或三维码放入框内，识别到会自动拍摄处理";
       frameBuf=[];lastQuad=null;
       var ready=function(){
         if(!stream) return;
@@ -2237,6 +2982,83 @@ if (typeof module !== "undefined" && module.exports) module.exports = CC3DWeb;
     $("jumpCard").style.display="none";
     setStatus("已取消自动跳转，可在下方链接中手动打开","",100);
   };
+
+  // ---------- 生成码图：码制由用户决定 ----------
+  var genImg=null,genBytes=null,genFileName=null,genName="码图.png";
+  function drawGen(out){
+    var c=$("genCv");c.width=out.width;c.height=out.height;
+    var d=c.getContext("2d").createImageData(out.width,out.height);
+    d.data.set(out.data);c.getContext("2d").putImageData(d,0,0);
+    $("genBox").style.display="flex";
+  }
+  function genPayloadText(){
+    if(!genBytes) return $("genText").value;
+    try{ return new TextDecoder("utf-8",{fatal:true}).decode(genBytes); }
+    catch(e){
+      var u="",i;for(i=0;i<genBytes.length;i++)u+=String.fromCharCode(genBytes[i]);
+      var mime=mimeFor(genFileName||"");
+      return "data:"+mime+";base64,"+btoa(u);
+    }
+  }
+  $("genKind").onchange=function(){
+    var qr=this.value==="qr";
+    $("genInfo").textContent=qr
+      ?"二维码 QR：黑白、手机/微信扫码通用，抗翻拍；建议放网址、名片、加好友信息。纠错 H 更耐损。"
+      :"三维码 CC3D：彩色、单张容量大（V16/L 约 25 KB），可装文件字节；需保留颜色，用本页或 Python 识别器读。";
+    if(qr&&genBytes&&genBytes.length>1200)
+      $("genInfo").textContent+="（当前文件较大，二维码可能装不下，建议改用三维码）";
+  };
+  $("btnGenFile").onclick=function(){$("genFile").click();};
+  $("genFile").onchange=function(e){
+    var f=e.target.files[0];if(!f)return;
+    var fr=new FileReader();
+    fr.onload=function(){
+      genBytes=new Uint8Array(fr.result);genFileName=f.name;
+      $("genText").value="（文件 "+f.name+" · "+genBytes.length+" B）";
+      $("genKind").onchange();
+      setStatus("已读入文件 "+f.name+"（"+genBytes.length+" B），选择码制后点「✨ 生成码图」","",8);
+    };
+    fr.readAsArrayBuffer(f);
+  };
+  $("genText").addEventListener("input",function(){genBytes=null;genFileName=null;});
+  $("btnGen").onclick=function(){
+    var kind=$("genKind").value,ecc=$("genEcc").value,cell=Math.max(3,Math.min(20,+$("genCell").value||8)),out;
+    try{
+      if(kind==="qr"){
+        var txt=genPayloadText();
+        out=QRWeb.encode(txt,{ecc:ecc,box:cell});
+        genName="二维码_V"+out.ver+ecc+".png";
+        $("genInfo").textContent="已生成二维码 V"+out.ver+"/"+ecc+" · "+out.n+"×"+out.n+" 格 · "
+          +out.width+"×"+out.height+" px · 内容 "+txt.length+" 字符；手机/微信扫码器可直接扫。";
+      }else{
+        var bytes=genBytes||new TextEncoder().encode($("genText").value);
+        out=QRWeb.encode3d(bytes,{ecc:ecc,cell:cell});
+        genName="三维码_V"+out.ver+ecc+".png";
+        $("genInfo").textContent="已生成三维码 V"+out.ver+"/"+ecc+" · "+out.n+"×"+out.n+" 格 · "
+          +out.width+"×"+out.height+" px · 载荷 "+bytes.length+" B / 容量 "+out.capacity
+          +" B；彩色信息须用本页或 Python 识别器还原。";
+      }
+    }catch(e){setStatus("生成失败："+e.message,"err",0);return;}
+    genImg=out;drawGen(out);
+    $("btnGenDl").disabled=false;$("btnGenScan").disabled=false;
+    setStatus("✨ 已生成"+(kind==="qr"?"二维码":"三维码")+"，可下载 PNG、送去识别或直接给手机扫","ok",100);
+  };
+  $("btnGenDl").onclick=function(){
+    if(!genImg)return;
+    $("genCv").toBlob(function(b){
+      var u=URL.createObjectURL(b),a=document.createElement("a");
+      a.href=u;a.download=genName;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(u);},3000);
+      setStatus("💾 已下载 "+genName,"ok",100);
+    },"image/png");
+  };
+  $("btnGenScan").onclick=function(){
+    if(!genImg)return;
+    setImgData({data:new Uint8ClampedArray(genImg.data),width:genImg.width,height:genImg.height},genName);
+    showImage($("genCv"));
+    setTimeout(run,60);
+  };
+  $("genKind").onchange();
 
   // ---------- 容量表 ----------
   var lines=["VER   GRID              [L]              [M]              [Q]              [H]"];
