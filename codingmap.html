@@ -133,6 +133,97 @@ code{background:#eef2f8;border-radius:4px;padding:1px 5px;font:11.5px ui-monospa
 #lintStatus{font:11px ui-monospace,Menlo,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62%}
 #lintStatus.ok{color:#1a9d5a}#lintStatus.bad{color:#d64545;font-weight:700}
 
+
+/* ===== 官方视觉令牌 · Official Skin ===================================
+   依据：/joycode/_next/static/css/be4096292ebbf174.css（Tailwind v3.4.19）
+   与 /challenge 页面 coding.html。只提取设计令牌做局部覆盖，
+   不整表复制 Tailwind（其 `*` 与 button,input,... reset 会冲掉练习台交互样式）。
+   ==================================================================== */
+@font-face{font-family:FZLT;src:local("FZLT"),url(https://cos.coding.gtimg.com/joycode/public/font/FZLT.woff2) format("woff2");font-display:swap}
+
+body.official{
+  /* bg-[#1B1D32] / bg-[#383a73] / bg-[#FF8D45] / bg-[#f0f4f8] */
+  --joy-ink:#1B1D32; --joy-indigo:#383a73; --joy-orange:#FF8D45; --joy-pale:#f0f4f8;
+  /* border-[#C5DBFB] / border-[#b3d3f8] */
+  --joy-border:#C5DBFB; --joy-border2:#b3d3f8;
+  /* text-[#292C3A] / #3B3E71 / #4a596f / #6574a7 / #8D98B7 / #94A8C0 */
+  --joy-t1:#292C3A; --joy-t2:#3B3E71; --joy-t3:#4a596f;
+  --joy-t4:#6574a7; --joy-t5:#8D98B7; --joy-t6:#94A8C0;
+  /* from-[#292a3c] to-[#292b4f] */
+  --joy-grad-a:#292a3c; --joy-grad-b:#292b4f;
+  /* shadow-[0px_5px_15px_0px_rgba(19,93,255,.30)] / ...rgba(0,45,168,.24) */
+  --joy-glow:0px 5px 15px 0px rgba(19,93,255,.30);
+  --joy-drop:0px 9px 10.699999809265137px 0px rgba(0,45,168,.24);
+  /* 落到练习台原有变量 */
+  --bg:var(--joy-pale); --card:#fff; --ink:var(--joy-t1);
+  --muted:var(--joy-t4); --line:var(--joy-border);
+  --brand:#135dff; --warn:var(--joy-orange);
+  font-family:FZLT,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","WenQuanYi Micro Hei",sans-serif;
+}
+/* ---- 顶栏：官方深色渐变 + 橙色主按钮 ---- */
+body.official .topbar{
+  background:linear-gradient(to right,var(--joy-grad-a),var(--joy-grad-b));
+  border-bottom:1px solid var(--joy-indigo);color:#fff;box-shadow:var(--joy-drop);
+}
+body.official .brand{color:#fff}
+body.official .brand small{color:var(--joy-t6)}
+body.official .topbar button{background:rgba(255,255,255,.08);border-color:rgba(197,219,251,.35);color:#eaf1ff}
+body.official .topbar button:hover{background:rgba(255,141,69,.18);border-color:var(--joy-orange);color:#fff;transform:none}
+body.official button.primary{
+  background:var(--joy-orange);border-color:var(--joy-orange);color:#2a1a08;
+  font-weight:700;box-shadow:var(--joy-glow);
+}
+body.official button.primary:hover{background:#ffa163;border-color:#ffa163;color:#2a1a08;transform:none}
+body.official .switch{color:var(--joy-t6)}
+body.official .engine-badge{background:rgba(255,255,255,.10);border-color:rgba(197,219,251,.35);color:var(--joy-t6)}
+body.official .engine-badge.online{background:rgba(26,157,90,.22);border-color:#61d39a;color:#9df0c2}
+body.official .engine-badge.offline{background:rgba(255,141,69,.18);border-color:var(--joy-orange);color:#ffc79b}
+/* ---- 卡片：官方淡蓝描边 + 蓝色发光阴影 + 10px 圆角 ---- */
+body.official .card{border-color:var(--joy-border);border-radius:10px;box-shadow:var(--joy-glow)}
+body.official .card-h{background:#f7faff;border-bottom-color:var(--joy-border);color:var(--joy-t2)}
+body.official .card-h span,body.official .card-h small{color:var(--joy-t5)}
+body.official .badge{background:#eef4ff;color:var(--joy-t4)}
+body.official .tag{background:#e9f0ff;color:var(--joy-t2)}
+body.official .qitem:hover{background:#eef4ff;border-color:var(--joy-border2)}
+body.official .qitem.on{background:#dfeaff;border-color:var(--joy-border2);color:var(--joy-t2)}
+body.official .qitem .n{color:var(--joy-t5)}
+body.official .ans-item{border-color:var(--joy-border);border-radius:10px}
+body.official .ans-item pre{background:#f4f7fc}
+body.official .stat{background:#f7faff;border-color:var(--joy-border)}
+body.official .stat label{color:var(--joy-t5)}
+body.official #editor{background:#fbfcff;color:var(--joy-ink)}
+body.official #pasteArea{border-color:var(--joy-border)}
+body.official .tool-tools button{background:rgba(255,255,255,.94);border-color:var(--joy-border);color:var(--joy-t2)}
+body.official .scene-hint{background:rgba(255,255,255,.9);color:var(--joy-t3)}
+body.official .rule-hint.ice{color:var(--joy-t2);background:#eaf2ff}
+/* ---- 官方风格弹窗 / 帮助 / toast ---- */
+body.official .lint-box,body.official .helpbox{border:1px solid var(--joy-border);box-shadow:0 18px 50px rgba(0,45,168,.24)}
+body.official .lint-title,body.official .lint-sub{color:var(--joy-t1)}
+body.official .helpbox h3{color:var(--joy-t2)}
+body.official .helpbox th{background:#f2f7ff}
+body.official .helpbox code{background:#eef4ff;color:var(--joy-t2)}
+body.official .toast{background:var(--joy-ink);color:#fff;border:1px solid var(--joy-indigo)}
+body.official #lintFixBtn{background:#e6f7ee;border-color:#b9e8cd;color:#127a48}
+/* ---- 官方 keys-card 深紫指令面板与 #1B1D32 对齐 ---- */
+body.official .keys-card{background:var(--joy-ink);border-color:var(--joy-indigo)}
+body.official .keys-card .card-h{background:#232644;border-color:var(--joy-indigo);color:#dbe4ff}
+body.official .keyrow button{background:#252a4d;border-color:#3d4478;color:#d6dcfb}
+body.official .keyrow button:hover{background:var(--joy-indigo);border-color:#7c86d8;color:#fff}
+body.official .cmd-tab.active{box-shadow:inset 0 -3px 0 var(--joy-orange)}
+/* ---- 官方 30px 底部大圆角：用在主舞台卡片 ---- */
+body.official .scene-card{border-bottom-left-radius:30px;border-bottom-right-radius:30px}
+
+
+/* ===== 函数提示选择列表【函数名，功能】 ===== */
+.fn-hint{margin:8px 0;padding:8px;background:rgba(255,141,69,.07);border:1px solid var(--line,#383a73);border-radius:8px}
+.fn-hint label{font-size:12px;font-weight:700;margin-right:6px}
+.fn-hint select{font:inherit;font-size:12px;max-width:62%;padding:4px 7px;border:1px solid var(--line,#383a73);border-radius:6px;background:#1d2242;color:#eef3ff}
+.fn-hint button{font-size:11.5px;padding:3px 8px;margin-left:6px}
+.fn-hint table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11.5px}
+.fn-hint th,.fn-hint td{border:1px solid var(--line,#383a73);padding:4px 6px;text-align:left}
+.fn-hint th{background:rgba(255,255,255,.07)}
+.fn-hint td:first-child{font-family:ui-monospace,monospace;color:#ffd58a;white-space:nowrap}
+[hidden]{display:none !important}
 </style>
 </head>
 <body>
@@ -198,7 +289,7 @@ code{background:#eef2f8;border-radius:4px;padding:1px 5px;font:11.5px ui-monospa
       </div>
     </div>
 
-    <div class="card">
+    <div class="card scene-card">
       <div class="card-h">📖 图例与规则</div>
       <div class="legend" style="border:0">
         <span><b>⬜</b> 陆地 <code>.</code> 角色可走</span>
@@ -214,12 +305,12 @@ code{background:#eef2f8;border-radius:4px;padding:1px 5px;font:11.5px ui-monospa
              2. 2D 网格标题后标了<b>共 4 层</b>，下面的 4 个层按钮（第 1/2/3/4 层）可逐层单独落笔：第 1 层放地形，第 2 层放物品/角色/载具/岩块/树，第 3、4 层也能放<b>树</b>或岩块，互不覆盖；每格右上角实时显示总层数（显示成 <code>n/4层</code>，最高就是 4 层）。拖动可连续刷，右键擦除，两个视图实时同步。<br>
              3. 点「🔍 检查通路」：按练习台真实规则自动寻路，生成「压缩版 + 展开操作版」两份参考答案与得分阈值。<br>
              4. 顶栏「📥 导入 / ⬇ 导出」共用一个弹层，点页签切换：导入可粘贴题目 JSON 或选文件，导出可预览完整 JSON 并复制 / 下载 / 送进练习台。弹层用右上角 <b>关闭 ✕</b>、点空白处或 <code>Esc</code> 关闭。<br>
-             5. 点「🚀 送进练习台」：自动打开同目录的 <code>index.html</code> 并载入这张图；右侧「📤 输出」卡片里也能直接复制、导出 .json（下载后拖进练习台一样可用）。练习台点「🗺 做地图」会把当前题带回来继续改。<br>
+             5. 点「🚀 送进练习台」：自动打开线上练习台 <code>code-pythoner.github.io/weary/coding.html</code> 并载入这张图；右侧「📤 输出」卡片里也能直接复制、导出 .json（下载后拖进练习台一样可用）。练习台点「🗺 做地图」会把当前题带回来继续改。<br>
              6. 「3D 四层」格式输出数字体素地图（v3），完整保留堆叠；字符地图兼容性最好、默认用它，画了高岩块柱时会自动附「地图高度」字段，导进练习台柱高不丢。快捷键：<code>1–9</code> 切笔、<code>Shift+1~4</code> 切层、<code>E</code> 橡皮、<code>V</code> 转 90°、<code>Home</code> 复位视角。<br>
              7. <b>步数口径已修正</b>：「检查通路」用 0-1 BFS 求<b>真实最短通关步数</b>（转向 / 登车 0 步，前进 / 后退各 1 步，含 backward 与自动登车同步移动），导出的「移动步数」阈值 = 真实最短 + 2 步容错；旧版把参考答案绕远路实际走的步数当成「需要多少步」，属于虚标，已废除。<br>
              8. <b>快叮岛语法限制</b>：平台对 <code>,</code> <code>''</code> <code>;</code> <code>[</code> <code>]</code> 有数量限制，列表、字符串、元组、多参数自定义函数、递归容易超限或不可用。本工具生成的参考答案只用 <code>coder.forward/backward/left/right</code>、<code>car0.*</code>，<b>零受限符号、零 def、零递归</b>，可直接在平台编辑器里写。<br>
              9. <b>官方内置函数</b>（补全列表）：<code>can_pass</code> / <code>can_pass_coordinate</code> / <code>can_pass_direction</code> / <code>predict_forward_coordinates</code> / <code>get_orientation</code> / <code>get_coordinates</code> / <code>check_location</code> / <code>continue</code>。练习台已做语法兼容（按题目地图静态求值，官方平台以运行时为准），本工具自动生成的答案不依赖它们。<br>
-             10. <b>官方平台硬性规则（图片38）</b>：报错「您的代码使用了非法操作或者高级语法，这在当前关卡是不允许的，请修改代码后重试。具体原因如下：<b>为了提高代码可读性，在Python编辑器中，在同一行最多使用4个方括号[]</b>」。本工具「检查通路」生成的答案会自动跑合规自检（同一行 <code>[]</code> / <code>,</code> / 引号 / <code>;</code> 各 ≤ 4，禁 <code>def</code> / <code>import</code> / <code>lambda</code> / 列表字面量），结果显示在校验区；顶栏「🛡 合规检查」可随时检查手动编辑的答案。自动生成的答案全篇 0 个方括号 / 逗号 / 引号 / 分号，天然合规。<br>             11. <b>全角 / 半角标点</b>：从聊天或网页复制代码时，中文输入法常把 <code>)</code> 写成 <code>）</code>、<code>,</code> 写成 <code>，</code>，解析引擎会报「无法识别的字符」。答案框粘贴时会自动转半角；手动打出来的全角字符，点「🛡 合规检查」会标出行号并给出「🔧 一键改为半角」按钮。</p>
+             10. <b>官方平台硬性规则（图片38）</b>：报错「您的代码使用了非法操作或者高级语法，这在当前关卡是不允许的，请修改代码后重试。具体原因如下：<b>为了提高代码可读性，在Python编辑器中，在同一行最多使用4个方括号[]</b>」。本工具「检查通路」生成的答案会自动跑合规自检（同一行 <code>[]</code> / <code>,</code> / 引号 / <code>;</code> 各 ≤ 4，禁 <code>def</code> / <code>import</code> / <code>lambda</code> / 列表字面量），结果显示在校验区；顶栏「🛡 合规检查」可随时检查手动编辑的答案。自动生成的答案全篇 0 个方括号 / 逗号 / 引号 / 分号，天然合规。<br>             11. <b>全角 / 半角标点</b>：从聊天或网页复制代码时，中文输入法常把 <code>)</code> 写成 <code>）</code>、<code>,</code> 写成 <code>，</code>，解析引擎会报「无法识别的字符」。答案框粘贴时会自动转半角；手动打出来的全角字符，点「🛡 合规检查」会标出行号并给出「🔧 一键改为半角」按钮。<br>             12. <b>官方视觉令牌</b>：顶栏「🎨」按钮在官方深色顶栏+橙色主按钮与经典浅色间切换，取自官方站点样式表 <code>be4096292ebbf174.css</code> 的 <code>#1B1D32 / #383a73 / #FF8D45 / #C5DBFB</code> 与蓝色发光阴影；官网 3D 实为 Cocos Creator，本工具仍保持零依赖离线。</p>
         </details>
       </div>
     </div>
@@ -235,6 +326,7 @@ code{background:#eef2f8;border-radius:4px;padding:1px 5px;font:11.5px ui-monospa
           <button class="v3btn" id="btnV3Home" title="复位到 45° / 30°">🏠 复位</button>
           <button class="v3btn" id="btnV3ZoomIn">＋</button>
           <button class="v3btn" id="btnV3ZoomOut">－</button>
+          <button class="v3btn" id="btnPy" title="打开 Python 专项页">🐍 Python 专项</button>
           <button class="v3btn" id="btnV3To2D" title="滚到下面的 2D 网格">↓ 2D 精确编辑</button>
         </div>
       </div>
@@ -302,7 +394,13 @@ code{background:#eef2f8;border-radius:4px;padding:1px 5px;font:11.5px ui-monospa
     <div class="card">
       <div class="card-h">🧩 参考答案 <span>第 1 份压缩 / 第 2 份展开操作版</span></div>
       <div class="pad">
-        <div class="field"><label>参考解 1 · 压缩版（可编辑）</label><textarea id="fAns1" class="ans" placeholder="点「检查通路」自动生成"></textarea></div>
+        <div class="field"><label>参考解 1 · 压缩版（可编辑）</label><div class="fn-hint" id="fnHint">
+  <label>📖 函数提示</label>
+  <select id="fnHintSel"><option value="">— 选择【函数名 — 功能】，插入到光标处 —</option><option value="0">can_pass(x,y) — 判断指定坐标 (x,y) 是否可通行（按当前角色/载具状态）</option><option value="1">can_pass_coordinate(x,y) — 同上，官方补全列表中的坐标通行别名</option><option value="2">can_pass_direction() — 判断当前朝向前方一格是否可通行</option><option value="3">can_pass_direction(d) — 判断指定方向 d 是否可通行（0北 1东 2南 3西）</option><option value="4">predict_forward_coordinates() — 返回当前朝向前方 1 格的坐标 [x,y]</option><option value="5">predict_forward_coordinates(n) — 返回当前朝向前方 n 格的坐标 [x,y]</option><option value="6">get_orientation() — 返回当前朝向编号 0~3（北/东/南/西）</option><option value="7">get_coordinates(i) — 返回第 i 个物品的坐标 [x,y]</option><option value="8">check_location(x,y) — 返回指定格的地形字符（. ~ ! A # R T 等）</option><option value="9">coder.forward(n) — 角色（登车后与载具同步）前进 n 格</option><option value="10">coder.backward(n) — 后退 n 格，朝向不变</option><option value="11">coder.left() — 左转 90°（0 步）</option><option value="12">coder.right() — 右转 90°（0 步）</option><option value="13">car0.forward(n) — 载具前进 n 格（需已登车）</option><option value="14">car0.left() — 载具左转 90°</option><option value="15">car0.right() — 载具右转 90°</option><option value="16">board() — 上车；移动到载具所在格会自动登车，通常可省略</option><option value="17">getoff() — 下车</option><option value="18">for i in range(n): — 定次循环 n 次（循环体缩进 4 空格）</option><option value="19">while 条件: — 条件循环（循环体缩进 4 空格）</option><option value="20">if 条件: — 条件分支（分支体缩进 4 空格）</option><option value="21">elif 条件: — 多分支的第二个及后续条件</option><option value="22">else: — 以上条件都不成立时执行</option><option value="23">continue — 跳过本次循环剩余语句，进入下一轮</option></select>
+  <button id="fnHintTableBtn" type="button">查看全部函数</button>
+  <div id="fnHintTable" hidden><table><tr><th>函数名</th><th>功能</th></tr><tr><td>can_pass(x,y)</td><td>判断指定坐标 (x,y) 是否可通行（按当前角色/载具状态）</td></tr><tr><td>can_pass_coordinate(x,y)</td><td>同上，官方补全列表中的坐标通行别名</td></tr><tr><td>can_pass_direction()</td><td>判断当前朝向前方一格是否可通行</td></tr><tr><td>can_pass_direction(d)</td><td>判断指定方向 d 是否可通行（0北 1东 2南 3西）</td></tr><tr><td>predict_forward_coordinates()</td><td>返回当前朝向前方 1 格的坐标 [x,y]</td></tr><tr><td>predict_forward_coordinates(n)</td><td>返回当前朝向前方 n 格的坐标 [x,y]</td></tr><tr><td>get_orientation()</td><td>返回当前朝向编号 0~3（北/东/南/西）</td></tr><tr><td>get_coordinates(i)</td><td>返回第 i 个物品的坐标 [x,y]</td></tr><tr><td>check_location(x,y)</td><td>返回指定格的地形字符（. ~ ! A # R T 等）</td></tr><tr><td>coder.forward(n)</td><td>角色（登车后与载具同步）前进 n 格</td></tr><tr><td>coder.backward(n)</td><td>后退 n 格，朝向不变</td></tr><tr><td>coder.left()</td><td>左转 90°（0 步）</td></tr><tr><td>coder.right()</td><td>右转 90°（0 步）</td></tr><tr><td>car0.forward(n)</td><td>载具前进 n 格（需已登车）</td></tr><tr><td>car0.left()</td><td>载具左转 90°</td></tr><tr><td>car0.right()</td><td>载具右转 90°</td></tr><tr><td>board()</td><td>上车；移动到载具所在格会自动登车，通常可省略</td></tr><tr><td>getoff()</td><td>下车</td></tr><tr><td>for i in range(n):</td><td>定次循环 n 次（循环体缩进 4 空格）</td></tr><tr><td>while 条件:</td><td>条件循环（循环体缩进 4 空格）</td></tr><tr><td>if 条件:</td><td>条件分支（分支体缩进 4 空格）</td></tr><tr><td>elif 条件:</td><td>多分支的第二个及后续条件</td></tr><tr><td>else:</td><td>以上条件都不成立时执行</td></tr><tr><td>continue</td><td>跳过本次循环剩余语句，进入下一轮</td></tr></table></div>
+</div>
+        <textarea id="fAns1" class="ans" placeholder="点「检查通路」自动生成"></textarea></div>
         <div class="field"><label>参考解 2 · 展开操作版（可编辑）</label><textarea id="fAns2" class="ans" placeholder="逐格方向指令，用来证明通路能走完"></textarea></div>
       </div>
     </div>
@@ -340,7 +438,7 @@ code{background:#eef2f8;border-radius:4px;padding:1px 5px;font:11.5px ui-monospa
       </div>
 
       <div class="imp-page" id="pageExp" hidden>
-        <div class="tip" style="margin-top:0">当前地图的完整题目 JSON，会随画笔、题目信息、格式选择实时更新。可直接复制、下载，或送进同目录的练习台。</div>
+        <div class="tip" style="margin-top:0">当前地图的完整题目 JSON，会随画笔、题目信息、格式选择实时更新。可直接复制、下载，或送进线上练习台（coding.html）。</div>
         <textarea id="impExportOut" class="out" readonly spellcheck="false" style="min-height:220px"></textarea>
         <div class="row" style="margin-top:10px">
           <button class="primary" id="impCopy">📋 复制 JSON</button>
@@ -2041,6 +2139,7 @@ code{background:#eef2f8;border-radius:4px;padding:1px 5px;font:11.5px ui-monospa
   /* ==================== 界面 ==================== */
   var $ = function (id) { return document.getElementById(id); };
 
+
   /* 平台合规检查按钮：检查右手「参考答案」两个文本框 */
   /* 本脚本位于 body 末尾，DOM 已就绪，直接绑定 */
   (function () {
@@ -2520,11 +2619,11 @@ $('checkOut').innerHTML = html;
   function sendToPractice() {
     readForm();
     var payload = b64encode(currentJSON());
-    var url = 'index.html#map=' + payload;
+    var url = 'https://code-pythoner.github.io/weary/coding.html#map=' + payload;
     if (url.length > 60000) { toast('地图太大，请改用「复制 JSON」→ 练习台粘贴导入'); return; }
     var win = window.open(url, '_blank');
     if (!win) toast('浏览器拦截了新窗口，请允许弹出窗口');
-    else toast('已送进练习台（同目录 index.html）');
+    else toast('已送进练习台（coding.html）');
   }
   function loadImported(text) {
     try {
@@ -2650,6 +2749,7 @@ $('checkOut').innerHTML = html;
       var el = $('card2d');
       if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
+    try { document.getElementById('btnPy').onclick = function () { window.open('https://code-pythoner.github.io/weary/pycoding.html', '_blank'); }; } catch (e) {}
     init3D();
   }
 
@@ -2667,6 +2767,93 @@ $('checkOut').innerHTML = html;
     if (typeof console !== 'undefined') console.log('初始化异常：' + e.message);
   }
 })(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<script>
+/* 第 25 轮：回车继承缩进 + 块头自动补空格 + 函数提示选择列表（三页同一份口径） */
+(function () {
+  'use strict';
+  var IDS = ["fAns1","fAns2","impText","fText","fHint"], ACTIVE = "fAns1";
+  var FN = [{n:"can_pass(x,y)",s:"can_pass(x,y)"},
+{n:"can_pass_coordinate(x,y)",s:"can_pass_coordinate(x,y)"},
+{n:"can_pass_direction()",s:"can_pass_direction()"},
+{n:"can_pass_direction(d)",s:"can_pass_direction(0)"},
+{n:"predict_forward_coordinates()",s:"predict_forward_coordinates()"},
+{n:"predict_forward_coordinates(n)",s:"predict_forward_coordinates(1)"},
+{n:"get_orientation()",s:"get_orientation()"},
+{n:"get_coordinates(i)",s:"get_coordinates(0)"},
+{n:"check_location(x,y)",s:"check_location(x,y)"},
+{n:"coder.forward(n)",s:"coder.forward(1)"},
+{n:"coder.backward(n)",s:"coder.backward(1)"},
+{n:"coder.left()",s:"coder.left()"},
+{n:"coder.right()",s:"coder.right()"},
+{n:"car0.forward(n)",s:"car0.forward(1)"},
+{n:"car0.left()",s:"car0.left()"},
+{n:"car0.right()",s:"car0.right()"},
+{n:"board()",s:"board()"},
+{n:"getoff()",s:"getoff()"},
+{n:"for i in range(n):",s:"for i in range(3):\n    coder.forward(1)"},
+{n:"while 条件:",s:"while n < 3:\n    n = n + 1"},
+{n:"if 条件:",s:"if n % 2 == 0:\n    coder.forward(1)"},
+{n:"elif 条件:",s:"elif n % 2 == 1:\n    coder.forward(1)"},
+{n:"else:",s:"else:\n    coder.forward(1)"},
+{n:"continue",s:"continue"}];
+  function el(id) { return document.getElementById(id); }
+  function leading(line) { var m = line.match(/^[ \t]*/); return m ? m[0] : ''; }
+  function blockHead(line) { return /:\s*$/.test(line.replace(/#.*$/, '').replace(/\s+$/, '')); }
+  function insert(ta, txt, selStart, selEnd) {
+    if (ta.readOnly) return;
+    var v = ta.value, s = ta.selectionStart == null ? v.length : ta.selectionStart,
+        e = ta.selectionEnd == null ? s : ta.selectionEnd;
+    ta.value = v.slice(0, s) + txt + v.slice(e);
+    var p = s + txt.length;
+    try { ta.setSelectionRange(p, p); } catch (err) {}
+    ta.focus();
+    try { ta.dispatchEvent(new Event('input', { bubbles: true })); } catch (err) {}
+    if (selStart !== undefined) { /* 预留 */ }
+  }
+  function bindIndent(ta) {
+    if (!ta) return;
+    ta.addEventListener('keydown', function (ev) {
+      if (ev.ctrlKey || ev.altKey || ev.metaKey) return;
+      var v = ta.value, s = ta.selectionStart == null ? 0 : ta.selectionStart,
+          e = ta.selectionEnd == null ? s : ta.selectionEnd;
+      var ls = v.lastIndexOf('\n', s - 1) + 1;
+      var line = v.slice(ls, s);
+      if (ev.key === 'Enter') {
+        // 继承上一行缩进（继位）；上一行是块头（以冒号结尾）再自动补 4 个空格
+        var pad = leading(line) + (blockHead(line) ? '    ' : '');
+        ev.preventDefault();
+        insert(ta, '\n' + pad, true);
+      } else if (ev.key === 'Tab') {
+        ev.preventDefault();
+        if (ev.shiftKey) {
+          // 退 4 个空格
+          var ind = leading(line), cut = Math.min(4, ind.length);
+          if (cut) {
+            ta.value = v.slice(0, ls) + ind.slice(0, ind.length - cut) + v.slice(ls + ind.length);
+            var p2 = Math.max(ls, s - cut);
+            try { ta.setSelectionRange(p2, p2); } catch (err) {}
+            try { ta.dispatchEvent(new Event('input', { bubbles: true })); } catch (err) {}
+          }
+        } else insert(ta, '    ');
+      }
+    });
+  }
+  IDS.forEach(function (id) { bindIndent(el(id)); });
+  var sel = el('fnHintSel'), tb = el('fnHintTableBtn'), box = el('fnHintTable');
+  if (sel) sel.onchange = function () {
+    var i = Number(sel.value);
+    if (sel.value === '' || !FN[i]) return;
+    var ta = el(ACTIVE);
+    if (ta) insert(ta, FN[i].s);
+    sel.value = '';
+  };
+  if (tb && box) tb.onclick = function () { box.hidden = !box.hidden;
+    tb.textContent = box.hidden ? '查看全部函数' : '收起函数表'; };
+  window.__FN_HINTS__ = FN;
+  window.__FN_EDITOR_IDS__ = IDS;
+})();
 </script>
 </body>
 </html>
