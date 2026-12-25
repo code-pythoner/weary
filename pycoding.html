@@ -32,7 +32,11 @@ textarea#editor{width:100%;height:340px;background:#11142c;color:#d8f0ff;border:
 .api{display:flex;flex-wrap:wrap;gap:5px;margin:7px 0}
 .api button{font:11px ui-monospace,monospace;padding:3px 7px;background:#2b3060}
 .scene3d-wrap{position:relative;background:#0d1024;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-#scene3d{display:block;width:100%;height:330px;cursor:grab}
+#scene3d{display:block;width:100%;height:380px;cursor:grab}
+#scene3d:active{cursor:grabbing}
+.scene3d-tools{position:absolute;right:8px;top:8px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:70%}
+.scene3d-tools button{font:12px/1 ui-monospace,monospace;padding:5px 8px;background:rgba(8,12,32,.75);color:#eef3ff;border:1px solid #383a73;border-radius:5px;cursor:pointer}
+.scene3d-tools button:hover{background:#FF8D45;color:#fff;border-color:#FF8D45}
 .scene3d-tag{position:absolute;left:8px;bottom:7px;font:11px ui-monospace,monospace;color:#9fd0ff;background:rgba(8,12,32,.6);padding:3px 7px;border-radius:5px;pointer-events:none}
 #grid{display:grid;gap:1px;background:#0d1024;padding:6px;border-radius:8px;max-height:340px;overflow:auto;margin:0 auto}
 #grid i{width:15px;height:15px;display:block;border-radius:2px;font-style:normal;font-size:10px;text-align:center;line-height:15px;color:#102030}
@@ -125,7 +129,7 @@ textarea#editor{width:100%;height:340px;background:#11142c;color:#d8f0ff;border:
       <div class="hint" id="qHint"></div>
     </div></div>
     <div class="card" style="margin-top:10px"><div class="card-h">🧊 3D 地图 · <span id="mapInfo"></span></div>
-      <div class="pad"><div class="scene3d-wrap"><canvas id="scene3d"></canvas><div class="scene3d-tag">🧊 3D 地图 · 滚轮缩放 · 双击复位</div></div><div class="hint" id="ruleHint"></div></div>
+      <div class="pad"><div class="scene3d-wrap"><canvas id="scene3d"></canvas><div class="scene3d-tools"><button type="button" id="v3Cw" title="顺时针 90°（V）">⟳</button><button type="button" id="v3Ccw" title="逆时针 90°（Shift+V）">⟲</button><button type="button" id="v3Home" title="复位视角（双击画布 / Home）">🏠</button><button type="button" id="v3In" title="放大（滚轮上）">＋</button><button type="button" id="v3Out" title="缩小（滚轮下）">－</button></div><div class="scene3d-tag">🧊 3D 地图 · 拖动旋转 · 滚轮缩放 · 双击 / V / Home</div></div><div class="hint" id="ruleHint"></div></div>
     </div>
   </div>
 </main>
@@ -2586,6 +2590,91 @@ textarea#editor{width:100%;height:340px;background:#11142c;color:#d8f0ff;border:
     drawGrid(null); renderCells(); renderList(); updateLint();
   }
 
+
+  /* ---- 3D 视图交互：连续轨道相机 + 滚轮缩放 + 按钮/快捷键（与 coding.html 同款） ---- */
+  function curFrame3D() { return frames && fi >= 0 && fi < frames.length ? frames[fi] : null; }
+  function redraw3D() { if (r3 && q) drawGrid(curFrame3D()); }
+  function rotate3D(step) {
+    if (!r3) return;
+    var yaw = r3.twist(step || 1);
+    var deg = ((yaw * 180 / Math.PI) % 360 + 360) % 360;
+    toast('方位角 ' + deg.toFixed(0) + '° · 俯仰 ' + (r3.pitch * 180 / Math.PI).toFixed(0) + '°');
+    redraw3D();
+  }
+  function reset3D() {
+    if (!r3) return;
+    r3.resetView();
+    toast('视角复位：方位 45° / 俯仰 30°');
+    redraw3D();
+  }
+  function zoom3D(f) {
+    if (!r3) return;
+    r3.scale = Math.max(.45, Math.min(2.4, r3.scale * f));
+    redraw3D();
+  }
+  var TERR_NAME = { '.': '陆地', '~': '冰面/水面', '!': '岩浆', 'A': '空气', '#': '障碍', 'R': '石块', 'T': '树木', 'X': '障碍', '*': '物品', 'S': '起点', '^': '起点', 'V': '载具' };
+  function terrainName(ch) { return TERR_NAME[ch] || String(ch); }
+  function setup3DView() {
+    if (!r3) return;
+    var cv = $('scene3d');
+    cv.style.cursor = 'grab';
+    cv.addEventListener('wheel', function (e) {
+      e.preventDefault();
+      zoom3D(e.deltaY > 0 ? .9 : 1.1);
+    }, { passive: false });
+    // 左键拖动 = 连续轨道相机（左右改方位角、上下改俯仰，任意角度可停）
+    var orbit = null, lastDown = 0, lastResetAt = 0;
+    function doReset() {
+      if (Date.now() - lastResetAt < 400) return;   // 避免兜底与 dblclick 双触发
+      lastResetAt = Date.now(); reset3D();
+    }
+    cv.addEventListener('mousedown', function (e) {
+      if (e.button && e.button !== 0) return;
+      if (e.preventDefault) e.preventDefault();
+      var now = Date.now();
+      // 双击兜底：部分浏览器在 mousedown 阻止默认后不再合成 dblclick 事件
+      if (now - lastDown < 320) {
+        lastDown = 0; orbit = null; cv.style.cursor = 'grab';
+        doReset(); return;
+      }
+      lastDown = now;
+      orbit = { x: e.clientX, y: e.clientY };
+      cv.style.cursor = 'grabbing';
+    });
+    window.addEventListener('mousemove', function (e) {
+      if (orbit) {
+        var dx = e.clientX - orbit.x, dy = e.clientY - orbit.y;
+        orbit.x = e.clientX; orbit.y = e.clientY;
+        if (dx || dy) { r3.orbit(dx, dy); redraw3D(); }
+        return;
+      }
+      var rect = cv.getBoundingClientRect();
+      var hit = r3.pick(e.clientX - rect.left, e.clientY - rect.top);
+      r3.hoverInfo = hit ? ('(' + hit[0] + ',' + hit[1] + ') ' + terrainName(hit[2])) : null;
+    });
+    window.addEventListener('mouseup', function () { orbit = null; cv.style.cursor = 'grab'; });
+    cv.addEventListener('dblclick', function () { doReset(); });
+    window.addEventListener('resize', function () { if (r3) { r3.resize(); redraw3D(); } });
+    var btn = function (id, fn) { var b = $(id); if (b) b.onclick = fn; };
+    btn('v3Cw', function () { rotate3D(1); });
+    btn('v3Ccw', function () { rotate3D(-1); });
+    btn('v3Home', reset3D);
+    btn('v3In', function () { zoom3D(1.1); });
+    btn('v3Out', function () { zoom3D(.9); });
+    // 快捷键：V / Shift+V 转 90°，Home 复位（编辑器内不劫持打字）
+    document.addEventListener('keydown', function (ev) {
+      if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (/INPUT|TEXTAREA|SELECT/.test((ev.target && ev.target.tagName) || '')) return;
+      var k = (ev.key || '').toLowerCase();
+      if (k === 'v') { ev.preventDefault(); rotate3D(ev.shiftKey ? -1 : 1); }
+      else if (ev.key === 'Home') { ev.preventDefault(); reset3D(); }
+    }, true);
+    // 空闲也持续重绘：物品浮动 / 岩浆冒泡动画 + 视角切换即时生效
+    (function idle3D() {
+      if (r3 && q) redraw3D();
+      requestAnimationFrame(idle3D);
+    })();
+  }
   /* ---- 编译 / 运行 / 单步 ---- */
   function lintNow() {
     var res = L.check($('editor').value);
@@ -2730,10 +2819,7 @@ textarea#editor{width:100%;height:340px;background:#11142c;color:#d8f0ff;border:
 
   try {
     r3 = new R3($('scene3d')); r3.resize();
-    var cv3 = $('scene3d');
-    cv3.addEventListener('wheel', function (e) { e.preventDefault();
-      r3.scale = Math.max(.45, Math.min(2.4, r3.scale * (e.deltaY > 0 ? .9 : 1.1))); }, { passive: false });
-    cv3.addEventListener('dblclick', function () { r3.view = r3.view || {}; });
+    setup3DView();
     bind();
     startExam('paper', pickPaper());       // 每次访问即出示随机 30 道并启动 60min 倒计时
     $('engineBadge').textContent = '💻 浏览器内置解析器 · 423 题库';
