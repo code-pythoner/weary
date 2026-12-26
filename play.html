@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🎮 晨鸣 · 游戏临时公网</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef3fb;color:#1b2a41;
+ font:15px/1.7 "Microsoft YaHei","WenQuanYi Micro Hei",sans-serif;padding:0 0 46px}
+.hero{background:linear-gradient(120deg,#26467f,#32589b);color:#fff;padding:26px 20px}
+.hero h1{margin:0;font-size:24px}.hero p{margin:6px 0 0;opacity:.88;font-size:13px}
+.w{max-width:1000px;margin:0 auto;padding:0 16px}
+.addr{background:#fff;border:1px solid #dfe7f3;border-radius:12px;padding:14px 18px;
+ margin-top:-14px;position:relative;box-shadow:0 6px 20px rgba(20,45,90,.12);
+ display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px}
+.addr b{color:#26467f}.addr code{background:#eaf1ff;color:#32589b;border-radius:5px;
+ padding:3px 8px;word-break:break-all;font-size:13px}
+.addr .tag{font-size:11px;background:#fff4e5;color:#a86a13;border-radius:6px;padding:2px 8px}
+h2{font-size:17px;color:#26467f;margin:24px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.c{background:#fff;border:1px solid #dfe7f3;border-radius:12px;padding:16px 18px;
+ box-shadow:0 4px 14px rgba(20,45,90,.06);text-decoration:none;color:#1b2a41;display:block}
+.c:hover{border-color:#32589b;transform:translateY(-1px)}
+.c b{display:block;color:#26467f;font-size:16px;margin-bottom:4px}
+.c span{font-size:12px;color:#71839b}
+.tag{display:inline-block;font-size:11px;background:#eaf1ff;color:#32589b;
+ border-radius:6px;padding:1px 7px;margin-top:8px}
+.note{background:#fff;border:1px solid #dfe7f3;border-radius:12px;padding:14px 18px;
+ font-size:13px;color:#5a6f92;margin-top:18px}
+.warn{background:#fff8f0;border-color:#f0d9b5}
+#games{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.gm{background:#fff;border:1px solid #dfe7f3;border-radius:12px;padding:14px 16px}
+.gm b{color:#26467f}.gm .mini{font-size:12px;color:#71839b}
+.mini{font-size:12px;color:#71839b}
+.btn{border:0;border-radius:8px;background:#32589b;color:#fff;padding:7px 13px;
+ font-size:13px;cursor:pointer;text-decoration:none;display:inline-block}
+.btn:hover{background:#26467f}
+</style>
+</head>
+<body>
+<div class="hero"><div class="w"><h1>🎮 晨鸣 · 游戏临时公网</h1>
+<p>第三条公网地址的落地页：游戏 / 娱乐 / 云聊天 / 代理，从这里进整体。</p></div></div>
+<div class="w">
+ <div class="addr"><b>当前临时公网</b><code id="host">—</code>
+  <span class="tag">每次「♻ 重建地址」会换，收藏本页请以最新地址为准</span>
+  <span style="flex:1"></span><a class="btn" href="/home">🧭 整体</a></div>
+ <h2>娱乐入口</h2><div class="grid">
+  <a class="c" href="/play"><b>🚀 /play 娱乐登录</b><span>管理员/客户/员工/talk 账号自动注册；其他人 5 项注册</span><span class="tag">自动注册</span></a>
+  <a class="c" href="/game/"><b>🕹 /game 游戏列表</b><span>同目录 game/ 的 game.json、程序名.html、程序名.html.py</span><span class="tag">联机 / 返回值</span></a>
+  <a class="c" href="/talk"><b>🌐 /talk 外用聊天</b><span>外部用户注册、两类账号互通、公共大厅</span><span class="tag">外用体系</span></a>
+  <a class="c" href="/tall"><b>💬 /tall 云聊天</b><span>客户和商家内用统一聊天，放在云聊天里面</span><span class="tag">云聊天</span></a>
+  <a class="c" href="/url/"><b>📱 /url 代理搜索</b><span>手机用电脑网络浏览：/url/https://xxx</span><span class="tag">公网代理</span></a>
+  <a class="c" href="/search"><b>🔎 /search 聚合搜索</b><span>自己的页面：Bing / 百度 / 360 三家结果合并去重</span><span class="tag">浏览器升级</span></a>
+  <a class="c" href="/home"><b>🏠 /home 整体</b><span>业务 /win /shop /board 与全部附带项目</span><span class="tag">整体入口</span></a>
+ </div>
+ <h2>本页游戏（来自 /api/game/list）</h2><div id="games"><div class="mini">正在读取游戏列表…</div></div>
+ <div class="note warn"><b>合规与保护</b>：外用注册的身份信息只做本地格式、校验码与出生日期判断，
+  实名核验后续介入腾讯云判断；未满 18 周岁进入娱乐项目启用限时保护（每日 90 分钟、22:00—08:00 不可进入）。
+  临时公网只做跳转与展示，业务数据仍在本机服务。</div>
+ <div class="note">本机任意页面右下角「🧭 整体」可随时回到整体首页；公网加载页的三行地址标记不随本页改变。</div>
+</div>
+<script>
+(function(){
+ var h=document.getElementById('host');
+ try{h.textContent=location.protocol+'//'+location.host+'/play.html';}catch(e){}
+ fetch('/api/game/list').then(function(r){return r.json()}).then(function(d){
+  var box=document.getElementById('games'),gs=d.games||[];
+  if(!gs.length){box.innerHTML='<div class="mini">暂无游戏，在 game/game.json 里登记。</div>';return;}
+  box.innerHTML=gs.map(function(g){
+   return '<div class="gm"><b>'+String(g.name||g.path).replace(/[<>&]/g,'')+'</b>'+
+    '<div class="mini">/game/'+String(g.path).replace(/[<>&]/g,'')+
+    ' · '+(g.online?'联机':'单机')+' · '+(g.has_return?'有返回值':'无返回值')+'</div>'+
+    '<a class="btn" style="margin-top:8px" href="/game/'+encodeURIComponent(g.path)+'">进入</a></div>';
+  }).join('');
+ }).catch(function(e){document.getElementById('games').innerHTML='<div class="mini">游戏列表读取失败，可直接打开 /game/</div>';});
+})();
+</script>
+</body>
+</html>
