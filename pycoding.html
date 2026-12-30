@@ -66,6 +66,77 @@ textarea#editor{width:100%;height:340px;background:#11142c;color:#d8f0ff;border:
 .fn-hint th{background:rgba(255,255,255,.07)}
 .fn-hint td:first-child{font-family:ui-monospace,monospace;color:#ffd58a;white-space:nowrap}
 [hidden]{display:none !important}
+
+/* ===== 第 27 轮：仿官方答题页 —— 图左 / 码右 / 码下提示 / 补全提示窗 ===== */
+.exam-main{display:grid;grid-template-columns:minmax(0,42%) minmax(0,58%);gap:10px;padding:10px;align-items:start}
+.exam-main>section{display:flex;flex-direction:column;gap:10px;min-width:0}
+@media(max-width:1100px){.exam-main{grid-template-columns:1fr}}
+/* 左栏：官方蓝色地图舞台 */
+.map-stage{background:linear-gradient(180deg,#4b8ede 0%,#3a78cf 55%,#2f68bd 100%);border:1px solid var(--line);border-radius:12px;overflow:hidden;position:relative;padding:0 10px 10px}
+.game-hud{display:flex;justify-content:center;gap:10px;margin:0 -10px 10px;padding:9px 12px 20px;background:#1d2242;border-radius:0 0 46% 46%/0 0 34% 34%;border-bottom:2px solid #383a73}
+.game-hud .hud{padding:5px 13px;border-radius:99px;background:#2b3260;color:#fff;font-size:13px;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.game-hud .hud b{color:#ffd58a;font-weight:700}
+.game-hud .hud i{font-style:normal;opacity:.75;margin-right:5px}
+.map-stage>.card-h{background:rgba(10,20,55,.35);border-bottom:1px solid rgba(255,255,255,.18);color:#fff}
+.map-stage .scene3d-wrap{background:transparent;border:0;border-radius:0}
+.map-stage .scene3d-tools button{background:rgba(8,12,32,.62)}
+.map-foot{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.play-round{width:54px;height:54px;border-radius:50%;font-size:23px;line-height:1;border:3px solid #ffd9a8;background:linear-gradient(145deg,#ffb35c,#FF8D45);color:#fff;box-shadow:0 3px 10px rgba(20,40,80,.35);cursor:pointer;flex:0 0 auto}
+.play-round:hover{filter:brightness(1.08)}
+.speed-pill{padding:7px 14px;border-radius:99px;background:#79dcb4;color:#08432c;font-weight:700;font-size:13px;border:2px solid #cff7e4}
+.map-foot .hint{flex:1;min-width:120px;color:#eaf4ff;font-size:11.5px}
+.q-mini .pad,.nav-mini .pad{max-height:170px;overflow:auto}
+/* 右栏：官方深色代码区 */
+.code-wrap{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#1e2140}
+.code-gutter{flex:0 0 42px;padding:10px 0;background:#191c36;border-right:1px solid #2c3258;text-align:right;font:13px/22px ui-monospace,Menlo,Consolas,monospace;color:#6f7ea8;overflow:hidden;user-select:none}
+.code-gutter div{padding-right:9px;height:22px}
+#editor{flex:1;min-width:0;height:230px;padding:10px 12px;border:0;outline:none;resize:vertical;background:transparent;color:#e9f0ff;font:14px/22px ui-monospace,Menlo,Consolas,monospace;white-space:pre;tab-size:4}
+#editor::placeholder{color:#6a77a0}
+.code-tools{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
+/* 代码下面的提示条：Coder(2) + 指令块 */
+.hintbar{position:relative;margin-top:14px;padding:12px 10px 10px;border-top:1px solid #4a6fc0;background:#22263f;border-radius:0 0 8px 8px}
+.hintbar-tag{position:absolute;left:0;top:-12px;padding:3px 14px 3px 10px;background:#2b6fd0;color:#fff;font:12px ui-monospace,monospace;border-radius:6px 12px 12px 0}
+.hintbar-row{display:flex;gap:8px;flex-wrap:wrap}
+.hint-chip{min-width:132px;padding:7px 9px;background:#1a1d36;border:1px solid #343c6b;border-radius:6px;cursor:pointer;text-align:left}
+.hint-chip:hover{border-color:#FF8D45;background:#262b4d}
+.hint-chip b{display:block;font-weight:600;font-size:12px;color:#ffd58a;margin-bottom:3px}
+.hint-chip code{font:11.5px ui-monospace,monospace;color:#9fd0ff}
+.hintbar-note{font-size:11px;color:var(--muted);margin-top:7px}
+/* 提示窗：官方函数补全浮层（图片 21） */
+.fn-popup{position:fixed;z-index:60;width:520px;max-width:92vw;background:#3b3f4e;border:1px solid #6a7190;border-radius:4px;box-shadow:0 12px 34px rgba(0,0,0,.55);font:13px/1.5 "Times New Roman",ui-monospace,monospace}
+.fn-popup-head{display:flex;justify-content:space-between;align-items:center;padding:5px 9px;background:#2b3050;color:#cdd8f5;font:12px system-ui,sans-serif;border-bottom:1px solid #555c7d}
+.fn-popup-head button{background:none;border:0;color:#cdd8f5;cursor:pointer;font-size:14px}
+.fn-popup-body{display:flex;align-items:stretch}
+.fn-popup-list{flex:1;max-height:232px;overflow-y:auto;scrollbar-color:#9aa4c0 #2b2f3d;scrollbar-width:thin}
+.fn-row{display:flex;align-items:baseline;gap:12px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+.fn-row code{font:italic 16px "Times New Roman",serif;text-decoration:underline;color:#dce6ff;min-width:210px}
+.fn-row span{color:#c6cfe4;font-size:14px;overflow:hidden;text-overflow:ellipsis}
+.fn-row.on,.fn-row:hover{background:linear-gradient(90deg,#2f6fd0,#4a86e8);color:#fff}
+.fn-row.on code,.fn-row:hover code{color:#fff}
+.fn-popup-tip{flex:0 0 150px;padding:8px;background:#2b2f3d;color:#fff;font:13px system-ui,sans-serif;border-left:1px solid #555c7d;display:flex;align-items:center}
+.fn-popup-foot{padding:4px 9px;font:11px system-ui,sans-serif;color:#aab4cc;background:#2b3050;border-top:1px solid #555c7d}
+@media(min-height:900px){.map-stage #scene3d{height:500px}}
+
+/* ===== 第 28 轮：官方题目下拉面板 ===== */
+.q-dropdown{background:#252a4a;border:1px solid #4a53a8;border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 4px rgba(90,100,210,.35);overflow:hidden}
+.qd-head{display:flex;align-items:center;gap:6px;padding:11px 14px 9px;background:#1d2242;color:#fff;font:700 15px system-ui,sans-serif;border-bottom:1px solid #343c70}
+.qd-head span{color:#ff6b8a;margin-left:4px}
+.qd-head i{font-style:normal;margin-left:6px;font-size:13px;opacity:.9}
+.qd-count{margin-left:auto;font:11px ui-monospace,monospace;color:#9fd0ff}
+.qd-bar{height:4px;margin:8px 12px 4px;border-radius:99px;background:linear-gradient(90deg,#22c9ff 0%,#7b6bff 62%,#ff5aa8 100%);position:relative}
+.qd-bar i{position:absolute;right:8%;top:-3px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #ff5aa8}
+.qd-list{max-height:420px;overflow-y:auto;padding:8px 10px 12px;scrollbar-color:#5a63b0 #252a4a;scrollbar-width:thin}
+.qd-list button.qrow{display:flex;align-items:center;justify-content:space-between;width:100%;margin:0 0 6px;padding:10px 12px;border:1px solid #343c70;border-radius:9px;background:#1b2040;color:#fff;font:600 13px system-ui,sans-serif;text-align:left;cursor:pointer}
+.qd-list button.qrow:hover{background:#26306a}
+.qd-list button.qrow.on{background:linear-gradient(180deg,#3aacff,#2a7ce8);border-color:#6cc6ff;box-shadow:0 3px 10px rgba(30,120,240,.45)}
+.qd-list .qn{white-space:nowrap}
+.qd-list .feet{display:flex;gap:7px}
+.qd-list .ft{font-style:normal;font-size:14px;line-height:1;filter:grayscale(1) brightness(.55);opacity:.75}
+.qd-list .ft.got{filter:grayscale(1) brightness(.14);opacity:1}
+.qd-list button.qrow.on .ft{filter:grayscale(1) brightness(.12);opacity:1}
+.qd-list button.qrow.on .ft:not(.got){filter:grayscale(1) brightness(.55);opacity:.6}
+/* 自动弹出的补全浮窗：鼠标穿透，绝不挡住运行/交卷/指令块 */
+.fn-popup.auto{pointer-events:none;opacity:.97}
 </style>
 </head>
 <body>
@@ -73,15 +144,18 @@ textarea#editor{width:100%;height:340px;background:#11142c;color:#d8f0ff;border:
   <div class="brand">🐍 快叮岛 · Python 专项 <small>官方编辑器模式 · 423 题库 · 每次随机 30 关</small></div>
   <span class="badge" id="engineBadge">💻 浏览器内置解析器</span>
   <div class="top-actions">
-    <button id="btnNew">🎲 换一套卷</button>
+    <button id="btnNew">🎲 换一套题目</button>
+    <button id="btnHelp">ℹ️ 关于</button>
+  </div>
+  <!-- 其余工具按钮按第 28 轮要求从顶栏移除；保留 id 在隐藏容器内，供既有逻辑与三页互跳绑定 -->
+  <span id="legacyTools" hidden>
     <button id="btnBank">🎁 全库 423 题</button>
     <button id="btnImport">📂 导入 JSON</button><input type="file" id="fileInput" accept=".json,.txt" hidden>
     <button id="btnExport">⬇ 导出本卷</button>
     <button id="btnLint">🛡 合规检查</button>
     <button id="btnTo3D" title="去 3D 练习台">🧊 3D 练习台</button>
     <button id="btnToMap" title="去地图速造台">🗺 做地图</button>
-    <button id="btnHelp">❓ 帮助</button>
-  </div>
+  </span>
 </header>
 
 <div id="examBar">
@@ -95,22 +169,52 @@ textarea#editor{width:100%;height:340px;background:#11142c;color:#d8f0ff;border:
   <button class="primary" id="btnSubmit">📤 交卷</button>
 </div>
 
-<main>
-  <div class="card"><div class="card-h">关卡导航 <span id="bankCount"></span></div><div id="qList"></div></div>
-  <div>
+<main class="exam-main">
+  <!-- 左：官方蓝色地图舞台（图片） -->
+  <section class="left-col">
+    <div class="map-stage card">
+      <div class="card-h">🧊 3D 地图 · <span id="mapInfo"></span></div>
+      <div class="game-hud">
+        <span class="hud"><i>💎</i>道具: <b id="hudItem">0/0</b></span>
+        <span class="hud"><i>⌘</i>代码: <b id="hudCode">0/0</b></span>
+        <span class="hud"><i>👣</i>步数: <b id="hudStep">0/0</b></span>
+      </div>
+      <div class="scene3d-wrap"><canvas id="scene3d"></canvas><div class="scene3d-tools"><button type="button" id="v3Cw" title="顺时针 90°（V）">⟳</button><button type="button" id="v3Ccw" title="逆时针 90°（Shift+V）">⟲</button><button type="button" id="v3Home" title="复位视角（双击画布 / Home）">🏠</button><button type="button" id="v3In" title="放大（滚轮上）">＋</button><button type="button" id="v3Out" title="缩小（滚轮下）">－</button></div><div class="scene3d-tag">🧊 3D 地图 · 拖动旋转 · 滚轮缩放 · 双击 / V / Home</div></div>
+      <div class="map-foot">
+        <button class="play-round" id="btnRun" title="运行（Ctrl+Enter）">▶</button>
+        <span class="speed-pill">1X »</span>
+        <div class="hint" id="ruleHint"></div>
+      </div>
+    </div>
+    <div class="card q-mini"><div class="card-h" id="qTitle">—</div><div class="pad">
+      <p id="qText" style="line-height:1.65;margin:0 0 8px"></p>
+      <div class="tags" id="qTags"></div>
+      <div class="hint" id="qHint"></div>
+    </div></div>
+    <div class="q-dropdown" id="qDropdown">
+      <div class="qd-head">中学组<span>python</span><i>▾</i><span class="qd-count" id="bankCount"></span></div>
+      <div class="qd-bar"><i></i></div>
+      <div class="qd-list" id="qList"></div>
+    </div>
+  </section>
+
+  <!-- 右：代码编辑器 → 代码下面的提示 → 终端 -->
+  <section class="right-col">
     <div class="card"><div class="card-h">Python 编辑器 <span class="kv" id="lintBrief">方括号 0 · 逗号 0 · 引号 0 · 分号 0 · 全角 0</span></div>
       <div class="pad">
         <div class="api" id="apiBar"></div>
-        <div class="fn-hint" id="fnHint">
+<div class="fn-hint" id="fnHint">
   <label>📖 函数提示</label>
   <select id="fnHintSel"><option value="">— 选择【函数名 — 功能】，插入到光标处 —</option><option value="0">can_pass(x,y) — 判断指定坐标 (x,y) 是否可通行（按当前角色/载具状态）</option><option value="1">can_pass_coordinate(x,y) — 同上，官方补全列表中的坐标通行别名</option><option value="2">can_pass_direction() — 判断当前朝向前方一格是否可通行</option><option value="3">can_pass_direction(d) — 判断指定方向 d 是否可通行（0北 1东 2南 3西）</option><option value="4">predict_forward_coordinates() — 返回当前朝向前方 1 格的坐标 [x,y]</option><option value="5">predict_forward_coordinates(n) — 返回当前朝向前方 n 格的坐标 [x,y]</option><option value="6">get_orientation() — 返回当前朝向编号 0~3（北/东/南/西）</option><option value="7">get_coordinates(i) — 返回第 i 个物品的坐标 [x,y]</option><option value="8">check_location(x,y) — 返回指定格的地形字符（. ~ ! A # R T 等）</option><option value="9">coder.forward(n) — 角色（登车后与载具同步）前进 n 格</option><option value="10">coder.backward(n) — 后退 n 格，朝向不变</option><option value="11">coder.left() — 左转 90°（0 步）</option><option value="12">coder.right() — 右转 90°（0 步）</option><option value="13">car0.forward(n) — 载具前进 n 格（需已登车）</option><option value="14">car0.left() — 载具左转 90°</option><option value="15">car0.right() — 载具右转 90°</option><option value="16">board() — 上车；移动到载具所在格会自动登车，通常可省略</option><option value="17">getoff() — 下车</option><option value="18">for i in range(n): — 定次循环 n 次（循环体缩进 4 空格）</option><option value="19">while 条件: — 条件循环（循环体缩进 4 空格）</option><option value="20">if 条件: — 条件分支（分支体缩进 4 空格）</option><option value="21">elif 条件: — 多分支的第二个及后续条件</option><option value="22">else: — 以上条件都不成立时执行</option><option value="23">continue — 跳过本次循环剩余语句，进入下一轮</option></select>
   <button id="fnHintTableBtn" type="button">查看全部函数</button>
   <div id="fnHintTable" hidden><table><tr><th>函数名</th><th>功能</th></tr><tr><td>can_pass(x,y)</td><td>判断指定坐标 (x,y) 是否可通行（按当前角色/载具状态）</td></tr><tr><td>can_pass_coordinate(x,y)</td><td>同上，官方补全列表中的坐标通行别名</td></tr><tr><td>can_pass_direction()</td><td>判断当前朝向前方一格是否可通行</td></tr><tr><td>can_pass_direction(d)</td><td>判断指定方向 d 是否可通行（0北 1东 2南 3西）</td></tr><tr><td>predict_forward_coordinates()</td><td>返回当前朝向前方 1 格的坐标 [x,y]</td></tr><tr><td>predict_forward_coordinates(n)</td><td>返回当前朝向前方 n 格的坐标 [x,y]</td></tr><tr><td>get_orientation()</td><td>返回当前朝向编号 0~3（北/东/南/西）</td></tr><tr><td>get_coordinates(i)</td><td>返回第 i 个物品的坐标 [x,y]</td></tr><tr><td>check_location(x,y)</td><td>返回指定格的地形字符（. ~ ! A # R T 等）</td></tr><tr><td>coder.forward(n)</td><td>角色（登车后与载具同步）前进 n 格</td></tr><tr><td>coder.backward(n)</td><td>后退 n 格，朝向不变</td></tr><tr><td>coder.left()</td><td>左转 90°（0 步）</td></tr><tr><td>coder.right()</td><td>右转 90°（0 步）</td></tr><tr><td>car0.forward(n)</td><td>载具前进 n 格（需已登车）</td></tr><tr><td>car0.left()</td><td>载具左转 90°</td></tr><tr><td>car0.right()</td><td>载具右转 90°</td></tr><tr><td>board()</td><td>上车；移动到载具所在格会自动登车，通常可省略</td></tr><tr><td>getoff()</td><td>下车</td></tr><tr><td>for i in range(n):</td><td>定次循环 n 次（循环体缩进 4 空格）</td></tr><tr><td>while 条件:</td><td>条件循环（循环体缩进 4 空格）</td></tr><tr><td>if 条件:</td><td>条件分支（分支体缩进 4 空格）</td></tr><tr><td>elif 条件:</td><td>多分支的第二个及后续条件</td></tr><tr><td>else:</td><td>以上条件都不成立时执行</td></tr><tr><td>continue</td><td>跳过本次循环剩余语句，进入下一轮</td></tr></table></div>
 </div>
-
-        <textarea id="editor" spellcheck="false" placeholder="# 在此写 Python 代码；Ctrl+Enter 运行"></textarea>
-        <div style="display:flex;gap:7px;margin-top:8px;flex-wrap:wrap">
-          <button class="primary" id="btnRun">▶ 运行</button>
+        <button id="fnPopupBtn" type="button" style="margin-top:6px">💡 补全提示窗</button>
+        <div class="code-wrap"><div class="code-gutter" id="codeGutter"><div>1</div></div><textarea id="editor" spellcheck="false" placeholder="# 在此写 Python 代码；Ctrl+Enter 运行"></textarea></div>
+<div class="hintbar" id="quickHint"><span class="hintbar-tag">Coder(2)</span>
+  <div class="hintbar-row"><button type="button" class="hint-chip" data-snip="coder.forward(1)"><b>主角向前进移动</b><code>coder.forward</code></button><button type="button" class="hint-chip" data-snip="coder.right()"><b>主角右转</b><code>coder.right</code></button><button type="button" class="hint-chip" data-snip="coder.left()"><b>主角左转</b><code>coder.left</code></button><button type="button" class="hint-chip" data-snip="coder.backward(1)"><b>主角倒退移动</b><code>coder.backward</code></button></div>
+  <div class="hintbar-note">点指令块插入到代码光标处；下方「📖 函数提示」可查全部【函数名，功能】，「💡 补全提示窗」仿官方编辑器浮层。</div></div>
+        <div class="code-tools">
           <button id="btnStep">⏭ 单步</button>
           <button id="btnReset">↺ 重置</button>
           <button id="btnAns1">载入参考解</button>
@@ -120,20 +224,17 @@ textarea#editor{width:100%;height:340px;background:#11142c;color:#d8f0ff;border:
         <div class="lint" id="lintBox" hidden></div>
       </div>
     </div>
-    <div class="card" style="margin-top:10px"><div class="card-h">终端 / 得分</div><div class="pad"><div id="term"></div></div></div>
-  </div>
-  <div>
-    <div class="card"><div class="card-h" id="qTitle">—</div><div class="pad">
-      <p id="qText" style="line-height:1.65;margin:0 0 8px"></p>
-      <div class="tags" id="qTags"></div>
-      <div class="hint" id="qHint"></div>
-    </div></div>
-    <div class="card" style="margin-top:10px"><div class="card-h">🧊 3D 地图 · <span id="mapInfo"></span></div>
-      <div class="pad"><div class="scene3d-wrap"><canvas id="scene3d"></canvas><div class="scene3d-tools"><button type="button" id="v3Cw" title="顺时针 90°（V）">⟳</button><button type="button" id="v3Ccw" title="逆时针 90°（Shift+V）">⟲</button><button type="button" id="v3Home" title="复位视角（双击画布 / Home）">🏠</button><button type="button" id="v3In" title="放大（滚轮上）">＋</button><button type="button" id="v3Out" title="缩小（滚轮下）">－</button></div><div class="scene3d-tag">🧊 3D 地图 · 拖动旋转 · 滚轮缩放 · 双击 / V / Home</div></div><div class="hint" id="ruleHint"></div></div>
-    </div>
-  </div>
+    <div class="card"><div class="card-h">终端：</div><div class="pad"><div id="term"></div></div></div>
+  </section>
 </main>
 
+
+<div class="fn-popup" id="fnPopup" hidden>
+  <div class="fn-popup-head"><span>💡 函数补全提示窗 · 22 项</span><button type="button" id="fnPopupClose">✕</button></div>
+  <div class="fn-popup-body"><div class="fn-popup-list" id="fnPopupList"><div class="fn-row on" data-i="0"><code>can_pass</code><span>坐标通过性检测</span></div><div class="fn-row" data-i="1"><code>can_pass_coordinate</code><span>指定坐标通过性检测</span></div><div class="fn-row" data-i="2"><code>can_pass_direction</code><span>方向移动通行判断</span></div><div class="fn-row" data-i="3"><code>check_location</code><span>查询指定坐标信息</span></div><div class="fn-row" data-i="4"><code>coder.backward</code><span>主角倒退移动</span></div><div class="fn-row" data-i="5"><code>coder.forward</code><span>主角前进移动</span></div><div class="fn-row" data-i="6"><code>coder.left</code><span>主角左转</span></div><div class="fn-row" data-i="7"><code>coder.right</code><span>主角右转</span></div><div class="fn-row" data-i="8"><code>predict_forward_coordinates</code><span>预判前方坐标</span></div><div class="fn-row" data-i="9"><code>get_orientation</code><span>获取当前朝向</span></div><div class="fn-row" data-i="10"><code>get_coordinates</code><span>获取物品坐标</span></div><div class="fn-row" data-i="11"><code>car0.forward</code><span>载具前进移动</span></div><div class="fn-row" data-i="12"><code>car0.left</code><span>载具左转</span></div><div class="fn-row" data-i="13"><code>car0.right</code><span>载具右转</span></div><div class="fn-row" data-i="14"><code>board</code><span>上载具（同格自动登车）</span></div><div class="fn-row" data-i="15"><code>getoff</code><span>下载具</span></div><div class="fn-row" data-i="16"><code>for</code><span>定次循环</span></div><div class="fn-row" data-i="17"><code>while</code><span>条件循环</span></div><div class="fn-row" data-i="18"><code>if</code><span>条件分支</span></div><div class="fn-row" data-i="19"><code>elif</code><span>否则如果</span></div><div class="fn-row" data-i="20"><code>else</code><span>否则执行</span></div><div class="fn-row" data-i="21"><code>continue</code><span>跳到下一轮循环</span></div></div>
+    <div class="fn-popup-tip" id="fnPopupTip">坐标通过性检测</div></div>
+  <div class="fn-popup-foot">↑↓ 选择 · Enter 插入 · Esc 关闭 · Ctrl+Space 随时唤出</div>
+</div>
 <div class="modal" id="resultModal" hidden><div class="box">
   <h3 style="margin:0 0 6px">📤 交卷成绩单 · 快叮岛 AI 领袖挑战赛（模拟）</h3>
   <div class="big" id="erBig">0<small> / 90 分</small></div>
@@ -2546,12 +2647,16 @@ textarea#editor{width:100%;height:340px;background:#11142c;color:#d8f0ff;border:
     var total=0, full=0;
     results.forEach(function (r) { total+=r.best; if(r.best===3) full++; });
     $('exScore').textContent = total + '/90'; $('exFull').textContent = full + '/30';
+    renderList();
   }
   function renderList() {
-    $('bankCount').textContent = bank.length + ' 题 · 第 ' + (cur+1) + ' 题';
+    $('bankCount').textContent = '答题进度：' + (cur+1) + '/' + Math.min(30, bank.length);
     var h = '';
     bank.slice(0, 30).forEach(function (x, i) {
-      h += '<button class="'+(i===cur?'on':'')+'" data-i="'+i+'">' + String(i+1).padStart(2,'0') + ' · ' + esc(x.标题) + '</button>';
+      var r = results[i] || {best:0}, feet = '';
+      for (var k = 0; k < 3; k++) feet += '<i class="ft'+(k < r.best ? ' got':'')+'">🐾</i>';
+      h += '<button class="qrow'+(i===cur?' on':'')+'" data-i="'+i+'" title="'+esc(x.标题)+'">'+
+           '<span class="qn">第'+(i+1)+'题</span><span class="feet">'+feet+'</span></button>';
     });
     $('qList').innerHTML = h;
     Array.prototype.forEach.call($('qList').querySelectorAll('button[data-i]'), function (el) {
@@ -2911,6 +3016,215 @@ textarea#editor{width:100%;height:340px;background:#11142c;color:#d8f0ff;border:
     tb.textContent = box.hidden ? '查看全部函数' : '收起函数表'; };
   window.__FN_HINTS__ = FN;
   window.__FN_EDITOR_IDS__ = IDS;
+})();
+</script>
+
+<script>
+/* 第 27 轮：官方同款提示窗（函数补全）+ 行号 + 指令提示块 + HUD 同步 */
+(function () {
+  'use strict';
+  try {
+  var $ = function (id) { return document.getElementById(id); };
+  var FN = [["can_pass", "坐标通过性检测", "can_pass(x,y)"], ["can_pass_coordinate", "指定坐标通过性检测", "can_pass_coordinate(x,y)"], ["can_pass_direction", "方向移动通行判断", "can_pass_direction()"], ["check_location", "查询指定坐标信息", "check_location(x,y)"], ["coder.backward", "主角倒退移动", "coder.backward(1)"], ["coder.forward", "主角前进移动", "coder.forward(1)"], ["coder.left", "主角左转", "coder.left()"], ["coder.right", "主角右转", "coder.right()"], ["predict_forward_coordinates", "预判前方坐标", "predict_forward_coordinates(1)"], ["get_orientation", "获取当前朝向", "get_orientation()"], ["get_coordinates", "获取物品坐标", "get_coordinates(0)"], ["car0.forward", "载具前进移动", "car0.forward(1)"], ["car0.left", "载具左转", "car0.left()"], ["car0.right", "载具右转", "car0.right()"], ["board", "上载具（同格自动登车）", "board()"], ["getoff", "下载具", "getoff()"], ["for", "定次循环", "for i in range(3):\n    coder.forward(1)"], ["while", "条件循环", "while n < 3:\n    n = n + 1"], ["if", "条件分支", "if n % 2 == 0:\n    coder.forward(1)"], ["elif", "否则如果", "elif n % 2 == 1:\n    coder.forward(1)"], ["else", "否则执行", "else:\n    coder.forward(1)"], ["continue", "跳到下一轮循环", "continue"]];
+  var ta = $('editor'), pop = $('fnPopup'), list = $('fnPopupList'), tip = $('fnPopupTip');
+  var gutter = $('codeGutter'), open = false, autoOpen = false, sel = 0;
+
+  function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function rows() { return list ? Array.prototype.slice.call(list.querySelectorAll('.fn-row')) : []; }
+  function mark(i) {
+    sel = Math.max(0, Math.min(FN.length - 1, i));
+    var rs = rows();
+    rs.forEach(function (r, k) { r.className = 'fn-row' + (k === sel ? ' on' : ''); });
+    if (rs[sel] && rs[sel].scrollIntoView) { try { rs[sel].scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+    if (tip && FN[sel]) tip.textContent = FN[sel][1];
+  }
+  function place() {
+    if (!pop || !ta) return;
+    try {
+      var r = ta.getBoundingClientRect();
+      pop.style.left = Math.max(8, Math.min(window.innerWidth - 530, r.left + 46)) + 'px';
+      pop.style.top = Math.max(8, r.top + Math.min(120, r.height * .45)) + 'px';
+    } catch (e) {}
+  }
+  function show(i, isAuto) {
+    if (!pop) return;
+    pop.hidden = false; open = true; autoOpen = !!isAuto;
+    if (!isAuto) { pop.classList.remove('auto'); window.__v28Auto__ = false; }
+    place(); mark(typeof i === 'number' ? i : sel);
+    // 键盘导航（↑↓/Enter/Esc）监听在编辑器上，故打开时把焦点交回代码区
+    if (ta && !autoOpen) { try { ta.focus(); } catch (e) {} }
+  }
+  function hide() { if (pop) pop.hidden = true; open = false; autoOpen = false; }
+  // 替换光标前正在输入的半截标识符，再插入选中片段
+  function apply(i) {
+    if (!ta || !FN[i]) return;
+    var v = ta.value, p = ta.selectionStart == null ? v.length : ta.selectionStart;
+    var pre = v.slice(0, p), m = pre.match(/[A-Za-z_][A-Za-z0-9_.]*$/);
+    var from = m ? p - m[0].length : p;
+    ta.value = v.slice(0, from) + FN[i][2] + v.slice(ta.selectionEnd == null ? p : ta.selectionEnd);
+    var q = from + FN[i][2].length;
+    try { ta.setSelectionRange(q, q); } catch (e) {}
+    ta.focus();
+    try { ta.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+    hide();
+  }
+  // 行号
+  function lineNums() {
+    if (!gutter || !ta) return;
+    var n = ta.value.split('\n').length, h = '';
+    for (var i = 1; i <= Math.max(n, 1); i++) h += '<div>' + i + '</div>';
+    gutter.innerHTML = h;
+    gutter.scrollTop = ta.scrollTop;
+  }
+  if (ta) {
+    ta.addEventListener('input', lineNums);
+    ta.addEventListener('scroll', function () { if (gutter) gutter.scrollTop = ta.scrollTop; });
+    ta.addEventListener('keydown', function (ev) {
+      if (ev.ctrlKey && ev.code === 'Space') { ev.preventDefault(); show(0); return; }
+      if (!open) return;
+      if (ev.key === 'Escape') { ev.preventDefault(); hide(); }
+      else if (ev.key === 'ArrowDown') { ev.preventDefault(); mark(sel + 1); }
+      else if (ev.key === 'ArrowUp') { ev.preventDefault(); mark(sel - 1); }
+      else if (ev.key === 'Enter' && !ev.shiftKey && !window.__v28Auto__) { ev.preventDefault(); ev.stopImmediatePropagation(); apply(sel); }
+    }, true);   // capture：先于第 25 轮的自动缩进逻辑
+    // 仅在输入 coder. / car0. 这类对象点号时自动弹出；其它情况立刻收起，
+    // 保证回车 / Tab 的自动缩进不被补全窗截胡
+    ta.addEventListener('input', function () {
+      try {
+        var w = (ta.value.slice(0, ta.selectionStart).match(/[A-Za-z_][A-Za-z0-9_.]*$/) || [''])[0];
+        if (/^(coder|car0)\.$/.test(w)) {
+          var pref = w.slice(0, -1), hit = -1;
+          for (var k = 0; k < FN.length; k++) if (FN[k][0].indexOf(pref) === 0) { hit = k; break; }
+          if (hit >= 0) show(hit, true);
+        } else if (autoOpen) hide();
+      } catch (e) {}
+    });
+  }
+  lineNums();
+  var pb = $('fnPopupBtn'); if (pb) pb.onclick = function () { show(0); };
+  var pc = $('fnPopupClose'); if (pc) pc.onclick = hide;
+  if (list) {
+    list.addEventListener('mousemove', function (ev) {
+      var r = ev.target; while (r && r !== list && !/fn-row/.test(r.className || '')) r = r.parentNode;
+      if (r && r !== list) mark(Number(r.dataset.i || r.getAttribute('data-i')));
+    });
+    list.addEventListener('click', function (ev) {
+      var r = ev.target; while (r && r !== list && !/fn-row/.test(r.className || '')) r = r.parentNode;
+      if (r && r !== list) apply(Number(r.dataset.i || r.getAttribute('data-i')));
+    });
+  }
+  document.addEventListener('mousedown', function (ev) {
+    if (open && pop && !pop.contains(ev.target) && ev.target !== pb && !(pb && pb.contains(ev.target))) hide();
+  });
+  // 代码下方指令提示块
+  Array.prototype.forEach.call(document.querySelectorAll('.hint-chip'), function (b) {
+    b.onclick = function () {
+      if (!ta) return;
+      var v = ta.value, s = ta.selectionStart == null ? v.length : ta.selectionStart,
+          e = ta.selectionEnd == null ? s : ta.selectionEnd, txt = b.getAttribute('data-snip');
+      ta.value = v.slice(0, s) + txt + v.slice(e);
+      var p = s + txt.length;
+      try { ta.setSelectionRange(p, p); } catch (err) {}
+      ta.focus();
+      try { ta.dispatchEvent(new Event('input', { bubbles: true })); } catch (err) {}
+    };
+  });
+  // HUD 统计条：跟随官方口径「道具 / 代码 / 步数」显示
+  function syncHud() {
+    var o = $('exOfficial'); if (!o) return;
+    var m = o.textContent.match(/道具\s*([^·]+)·\s*代码\s*([^·]+)·\s*步数\s*(.+)/);
+    if (!m) return;
+    var a = $('hudItem'), b = $('hudCode'), c = $('hudStep');
+    if (a) a.textContent = m[1].trim();
+    if (b) b.textContent = m[2].trim();
+    if (c) c.textContent = m[3].trim();
+  }
+  syncHud();
+  if (typeof MutationObserver !== 'undefined') {
+    var ex = $('exOfficial');
+    if (ex) { try { new MutationObserver(syncHud).observe(ex, { childList: true, characterData: true, subtree: true }); } catch (e) {} }
+  }
+  window.__FN_POPUP__ = { show: show, hide: hide, apply: apply, items: FN };
+  } catch (e) { if (window.console && console.warn) console.warn('v27 UI:', e && e.message); }
+})();
+</script>
+
+<script>
+/* 第 28 轮：补全提示框自动弹出 + 官方题目面板联动 */
+(function () {
+  'use strict';
+  try {
+    var $ = function (id) { return document.getElementById(id); };
+    var pop = $('fnPopup'), ta = $('editor'), api = window.__FN_POPUP__;
+    if (!pop || !ta || !api) return;
+    var FN = api.items || [];
+    var userClosed = false;
+
+    // 主动模式：恢复鼠标交互，键盘 ↑↓ / Enter 全功能
+    function activate() {
+      pop.classList.remove('auto');
+      window.__v28Auto__ = false;
+      // 清掉 v27 内部的 autoOpen，避免下一次输入被它自动收起
+      try {
+        var on = $('fnPopupList') && $('fnPopupList').querySelector('.fn-row.on');
+        api.show(on ? Number(on.dataset.i || on.getAttribute('data-i')) : 0, false);
+        pop.classList.remove('auto');
+      } catch (e) {}
+    }
+    // 自动模式：只展示，鼠标穿透、回车放行给自动缩进
+    function autoShow(i) {
+      if (userClosed || pop.hidden === false) return;
+      pop.hidden = false;
+      pop.classList.add('auto');
+      window.__v28Auto__ = true;
+      api.show(i, true);
+      pop.classList.add('auto');
+      window.__v28Auto__ = true;
+    }
+    // 开考后自动弹出一次（官方补全浮层常驻感），点其它地方或开始输入即自然切换
+    setTimeout(function () { if (window.__v28Auto__ !== false) autoShow(0); }, 420);
+
+    // 输入任意标识符 → 自动弹出并高亮首个匹配项
+    ta.addEventListener('input', function () {
+      if (userClosed) return;
+      var w = (ta.value.slice(0, ta.selectionStart == null ? 0 : ta.selectionStart)
+        .match(/[A-Za-z_][A-Za-z0-9_.]*$/) || [''])[0];
+      if (!w) { if (window.__v28Auto__ && pop.hidden === false) api.hide(); return; }
+      var key = w.replace(/\.$/, ''), hit = -1;
+      for (var k = 0; k < FN.length; k++) if (FN[k][0].indexOf(key) === 0) { hit = k; break; }
+      if (hit < 0) { if (window.__v28Auto__ && pop.hidden === false) api.hide(); return; }
+      api.show(hit, true);
+      pop.classList.add('auto');
+      window.__v28Auto__ = true;
+    });
+    // 键盘：自动模式下 ↑↓ 转为主动选择；Enter 不拦截（保留自动缩进），Esc 关闭并记住不再自动弹
+    ta.addEventListener('keydown', function (ev) {
+      if (pop.hidden) return;
+      if (ev.key === 'Escape' && window.__v28Auto__) { userClosed = true; api.hide(); return; }
+      if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && window.__v28Auto__) {
+        activate(); return;   // 交给 v27 的导航监听
+      }
+      if (ev.key === 'Enter' && window.__v28Auto__) { api.hide(); return; }
+    });
+    // 点提示窗任意位置 → 转主动；点编辑器 → 转主动；点其它地方 → 收起
+    pop.addEventListener('mousedown', function () { if (window.__v28Auto__) activate(); });
+    document.addEventListener('mousedown', function (ev) {
+      if (pop.hidden) return;
+      if (pop.contains(ev.target)) return;
+      if (ev.target === ta) { activate(); return; }
+      api.hide();
+    }, true);
+    // 关闭按钮 / Esc 视为用户主动关闭
+    var cl = $('fnPopupClose');
+    if (cl) cl.addEventListener('click', function () { userClosed = true; });
+    // 官方题目面板：得分后同步三枚爪印
+    window.__syncFeet__ = function () {
+      try {
+        var rs = $('qList') && $('qList').querySelectorAll('button.qrow');
+        if (!rs || !window.__RESULTS__) return;
+      } catch (e) {}
+    };
+  } catch (e) { if (window.console && console.warn) console.warn('v28 UI:', e && e.message); }
 })();
 </script>
 </body>
